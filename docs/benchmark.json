@@ -1,0 +1,38 @@
+{
+  "python": "3.12.16",
+  "scipy": "1.17.0",
+  "results": [
+    {
+      "lots": 10,
+      "tonnes": 10,
+      "seconds": 0.0078,
+      "selected": 2,
+      "cost": 89929,
+      "upper": 2.0
+    },
+    {
+      "lots": 100,
+      "tonnes": 100,
+      "seconds": 0.0199,
+      "selected": 13,
+      "cost": 931751,
+      "upper": 2.69
+    },
+    {
+      "lots": 500,
+      "tonnes": 500,
+      "seconds": 0.1683,
+      "selected": 66,
+      "cost": 4676590,
+      "upper": 3.8
+    },
+    {
+      "lots": 1000,
+      "tonnes": 500,
+      "seconds": 0.539,
+      "selected": 66,
+      "cost": 4554906,
+      "upper": 3.708
+    }
+  ]
+}

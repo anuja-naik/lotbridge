@@ -1,0 +1,15 @@
+{
+  "name": "Riverbend Materials",
+  "city": "Chakan",
+  "qty": 4,
+  "price": 9200,
+  "haul": 2100,
+  "days": 2,
+  "nominal": 4.5,
+  "upper": 5,
+  "report": "QC-421",
+  "age": 6,
+  "method": "M1",
+  "unit": "mass%",
+  "linked": "K"
+}

@@ -1,0 +1,13 @@
+.venv/
+venv/
+.env*
+*.db*
+*.sqlite*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+test-results/
