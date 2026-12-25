@@ -61,7 +61,11 @@ function strategies(s,interactive=true){
 }
 function overview(){
   const t=locked?null:state.tests[0]
-  return `<div class="stage">${network()}
+  return `<div class="nextstep"><div><small>CHAKAN · PROCUREMENT DECISION</small>
+  <h2>${locked?'Follow the issued lots':t?.gain>0?'Testing lot '+t.key+' could save '+money(t.gain):best?'Ready for human review':'No feasible allocation'}</h2>
+  <span>${locked?'Record receipt, acceptance and reuse separately.':t?.gain>0?'Favorable result includes the '+money(policy.fee)+' fee. Fallback: '+amount(t.no)+'.':best?'Check the evidence and delivered cost before issuing quotes.':'Review demand, available inventory and budget.'}</span></div>
+  ${btn(locked?'View shipments':t?.gain>0?'Compare test outcomes':best?'Check plan':'Edit constraints','go('+(locked?5:t?.gain>0?3:best?4:2)+')','ArrowRight','primary')}</div>
+  <div class="stage">${network()}
   <div class="decision">
     <div class="row"><small>${destinations[policy.mode]}</small>${tag(locked?'Issued':best?'Feasible':'No match',best?'':'warn')}</div>
     <div class="price">${amount(best)}</div>
@@ -105,7 +109,7 @@ function stressLab(){
 function rescueView(){
   const matches=state.rescue
   return `<div class="twin"><small>Second destinations · joint allocation</small><div class="price">${matches.reduce((a,b)=>a+b.qty,0)} t matched</div>
-  The primary order stays reserved. Each remaining tonne can go to only one processor.
+  Primary allocations stay reserved. Each remaining tonne can go to only one processor.
   ${matches.map((m,i)=>`<div class="flow reveal" style="--delay:${i*.15}s"><b>Lot ${m.key} · ${state.lots[m.key].upper}%</b><i></i><strong>${m.qty} t</strong><i></i><b>${m.buyer}</b></div>`).join('')}</div>
   <div class="grid">${matches.map(m=>card(`<div class="row">${tag('LB-'+m.key)}${btn('Inspect',`lot('${m.key}')`,'ArrowUpRight','plain')}</div><h2>${m.buyer}</h2><p>${m.reason}</p>
     ${row('Available match',m.qty+' t')}${row('Lot upper / buyer cap',state.lots[m.key].upper+'% / '+m.limit+'%')}`)).join('')}</div>
@@ -254,4 +258,27 @@ async function roadEstimate(i){
     $('roadpath').setAttribute('d','M'+route.geometry.coordinates.map(p=>el.project(p).join(' ')).join('L'))
     panel.textContent=label+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min driving · OSRM / OSM'
   }catch{panel.textContent=label+'Routing unavailable. Demo estimate '+l.km+' km · '+l.days+' days including handling.'}
+}
+
+function assayPanel(t){
+  if(!t.candidate || t.bound==null)return ''
+  const l=state.lots[t.key]
+  return `<div class="assay">
+    <div class="row"><h2>What result changes the order?</h2>${tag('Simulation')}</div>
+    <p>Move the reviewed upper bound for lot ${t.key}. The allocation stays fixed at ${tonnage(t.candidate)}.</p>
+    <label>Lot ${t.key} upper bound
+      <input type="range" min="${l.nominal}" max="${l.upper}" step="any" value="${l.upper}" oninput="showBlend(this,'${t.key}')">
+    </label>
+    <output aria-live="polite">${pct(l.upper)} → ${pct(t.candidate.upper)} blend · exceeds ${policy.limit}%</output>
+    <p>Threshold ${pct(t.bound)} · Preview only. No test fee or time spent.</p>
+    </div>`
+}
+function showBlend(input,key){
+  const t=state.tests.find(item=>item.key===key)
+  const value=Number(input.value)
+  const blend=t.candidate.upper+(value-state.lots[key].upper)*t.candidate.q[key]/policy.tonnes
+  const out=input.parentElement.nextElementSibling
+  const fits=blend<=policy.limit+1e-9
+  out.style.color=fits?'#126348':'#963c19'
+  out.textContent=pct(value)+' → '+pct(blend)+' blend · '+(fits?'within':'exceeds')+' '+policy.limit+'% limit'
 }

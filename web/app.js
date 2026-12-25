@@ -31,6 +31,7 @@ async function api(action,data={}){
 let working=false
 async function act(action,data={},dest=page){
   if(working)return
+  const origin=page
   working=true
   document.body?.classList.add('working')
   try{
@@ -40,10 +41,14 @@ async function act(action,data={},dest=page){
     policy=state.policy
     locked=Object.keys(state.shipment).length>0
     $('modal').close()
-    go(dest)
+    if(page===origin)go(dest)
+    else go(page)
     if(action!=='read') toast(action==='toggle' || ['pass','fail'].includes(action)?
       names(before)+' → '+names(best)+' · '+amount(best):'Workspace updated')
-  }catch(e){alert(e.message)}
+  }catch(e){
+    if(!state) $('main').innerHTML='<h1>Workspace unavailable</h1><p>Check your connection or allow the server to start.</p>'+btn('Retry',"act('read')")
+    else alert(e.message)
+  }
   finally{working=false;document.body?.classList.remove('working')}
 }
 function modal(title,body){
@@ -112,9 +117,11 @@ function lot(k){
     ${row('Material / t',money(l.price))}${row('Minimum · distance',l.minimum+' t · '+l.km+' km')}${row('Freight at current setting',money(Math.round(l.haul*policy.freight/100)))}
     ${row('Report / linked lot',l.report+' / '+l.linked)}${row('Age / maximum',(l.age+state.elapsed)+' / '+policy.age+' days')}
     ${row('Method '+l.method+' · '+l.unit,l.nominal+' nominal · '+l.upper+' upper')}
-    ${row('Shipment',state.shipment[k]||'Unallocated')}
+    ${l.lab?row('Laboratory',safe(l.lab))+row('Report date',safe(l.date)):''}
+    ${l.fingerprint?'<details><summary>Source PDF · SHA-256</summary><code style="overflow-wrap:anywhere">'+safe(l.fingerprint)+'</code></details>':''}
+    ${row('Shipment' ,state.shipment[k]||'Unallocated')}
     <p>Demo data only. Changes before RFQ invalidate prior approvals.</p>
-    <div class="flex">${locked?'':(!l.reviewed&&l.method==='M1'&&l.unit==='mass%'&&k===l.linked?btn('Confirm evidence',`act('review',{key:'${k}'})`,'Check','primary'):'')+btn(l.online?'Withdraw & replan':'Restore supply',`act('toggle',{key:'${k}'},0)`,'GitBranch')}</div>
+    <div class="flex">${locked?'':(!l.reviewed&&l.method==='M1'&&l.unit==='mass%'&&k===l.linked?btn('Confirm evidence',`act('review',{key:'${k}'})`,'Check','primary'):'')+(l.failed?'':btn(l.online?'Withdraw & replan':'Restore supply',`act('toggle',{key:'${k}'},0)`,'GitBranch'))}</div>
     ${k<='J'?`<details><summary>QR · sample passport</summary><img width="160" alt="Sample lot QR" src="/code?url=${encodeURIComponent(url)}"><p>Opens the sample lot in the scanning browser’s own workspace. Private shipment history stays here. Use a hosted URL for mobile scanning.</p></details>`:''}`)
 }
 const limits={minimum:[1,100],km:[1,5000],tonnes:[1,500],limit:[0,100],budget:[1,1e8],days:[1,90],age:[0,365],fee:[0,1e6],wait:[0,30],freight:[0,300],price:[1,1e6],qty:[1,100],haul:[0,1e6],upper:[0,100],nominal:[0,100]}
@@ -140,6 +147,13 @@ function register(reportData){
   <form id="entry" onsubmit="event.preventDefault();act('add' ,Object.fromEntries(new FormData(this)),1)">
   ${fields({name:'Supplier',city:'Origin',qty:'Available tonnes',minimum:'Minimum order (t)',km:'Distance to plant (km)',price:'Price / t (₹)',haul:'Fixed freight (₹)',days:'Transit days',nominal:'Nominal value',upper:'Upper value',report:'Report ID (A–Z, 0–9, -)',age:'Report age in days',linked:'Report lot (A–O)',method:'Method',unit:'Unit (mass% or ppm)'},{minimum:1,km:30,linked:String.fromCharCode(65+Object.keys(state.lots).length),method:'M1',unit:'mass%'})}
   <p>New records require a separate evidence review.</p><button class="primary">Register for review</button></form>`)
+  if(reportData) for(const key of ['lab','date','fingerprint']){
+    const f=document.createElement('input')
+    f.type='hidden'
+    f.name=key
+    f.value=reportData[key]||''
+    $('entry').append(f)
+  }
   if(reportData) for(const f of $('entry').querySelectorAll('input')) if(f.name in reportData) f.value=reportData[f.name]
 }
 function compare(s){
@@ -164,11 +178,11 @@ function builder(){
 let request=0
 async function preview(){
   const id=++request, form=$('policy')
-  if(!form.checkValidity())return
+  if(!form.checkValidity()) { $('preview').textContent='Complete the highlighted fields to compare plans.'; return }
   try{
     const s=await api('preview',Object.fromEntries(new FormData(form)))
     if(request===id&&$('preview')) $('preview').innerHTML=compare(s)
-  }catch{if($('preview')) $('preview').textContent='Check your inputs.'}
+  }catch{if(request===id&&$('preview')) $('preview').textContent='Check your inputs.'}
 }
 function tests(){
   if(locked||!state.tests.length)return card('<h2>No open tests</h2><p>Only eligible lots with a range can be tested before issue. Reset to replay the original example.</p>'+btn('Review activity','go(7)','History'))
@@ -181,7 +195,7 @@ function tests(){
       <strong>${amount(b)}</strong><p>${names(b)} ${b?' · '+pct(b.upper)+' · day '+b.arrival:'· review constraints'}</p>
       ${b?costs(b):''}${btn('Apply simulated '+(good?'pass':'failure'),`act('${good?'pass':'fail'}',{key:'${k}'},0)`,'ArrowRight',good?'primary':'')}`)
     }
-    return card(`${testGraphic(t)}<div class="row"><h2>Lot ${k} · ${state.lots[k].name}</h2>${tag(money(policy.fee)+' · '+policy.wait+' days')}</div>
+    return card(`${assayPanel(t)}${testGraphic(t)}<div class="row"><h2>Lot ${k} · ${state.lots[k].name}</h2>${tag(money(policy.fee)+' · '+policy.wait+(policy.wait===1?' day':' days'))}</div>
       <p>Without a test · ${names(best)} · ${amount(best)}</p>
       ${a?`<div class="tint"><b>${names(a)} · ${amount(a)} before testing</b>
       <strong>${pct(a.nominal)} nominal → ${pct(a.upper)} upper</strong>

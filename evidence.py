@@ -1,4 +1,5 @@
 """Extract the first page of a small structured report. No server file storage."""
+import hashlib
 import re
 import subprocess
 import threading
@@ -47,7 +48,7 @@ def extract(data):
                     input=output.getvalue(),capture_output=True,timeout=12,check=True).stdout.decode()
         finally:
             doc.close()
-    values={}
+    values={"fingerprint":hashlib.sha256(data).hexdigest()}
     for key,label in labels.items():
         m=re.search(r"^\s*"+label+r"[ \t]*[:=][ \t]*([^\r\n]+)",text,re.I|re.M)
         values[key]=m.group(1).strip()[:70] if m else ""

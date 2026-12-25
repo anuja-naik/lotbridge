@@ -17,7 +17,7 @@ from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 from engine import rescue, stress, seed, solve, Policy, Lot
 
-app = FastAPI(title="LotBridge",version="2.0")
+app = FastAPI(title="LotBridge",version="3.0")
 db = os.getenv("LOT_DB","lotbridge2.db")
 
 @app.exception_handler(ValidationError)
@@ -55,6 +55,7 @@ def transition(s,action,data):
         require(action==["quality","buyer","issue"][len(s["approvals"])])
         if action=="issue":
             s["issued"]=plan
+            s["issue_version"]=s["version"]+1
             s["shipment"] = dict.fromkeys(plan["keys"],"Quoted")
             event = "RFQs issued · simulated quotes received"
         else:
@@ -70,6 +71,7 @@ def transition(s,action,data):
             require(len(lots)<15,"Demo limit reached")
             value = Lot(**data)
             require(all(l["report"]!=value.report for l in lots.values()),"Report ID already used")
+            require(not value.fingerprint or all(l.get("fingerprint")!=value.fingerprint for l in lots.values()),"Document already registered")
             k = chr(65+len(lots))
             lots[k] = dict(value.model_dump(),reviewed=False,online=True,linked=value.linked or k)
             event = "Registered lot "+k
@@ -81,6 +83,7 @@ def transition(s,action,data):
                 lots[k]["reviewed"] = True
                 event = "Reviewed report "+lots[k]["report"]
             else:
+                require(not lots[k].get("failed"),"Failed lot is quarantined")
                 lots[k]["online"] = not lots[k]["online"]
                 event = "Lot "+k+(" restored" if lots[k]["online"] else " withdrawn")
         elif action in ("pass","fail"):
@@ -90,6 +93,7 @@ def transition(s,action,data):
             if action=="pass":
                 lots[k]["upper"] = lots[k]["nominal"]
             else:
+                lots[k]["failed"] = True
                 lots[k]["online"] = False
             event = f"Simulated test {k} · {action} · INR {p['fee']}"
         else:
@@ -111,6 +115,7 @@ def handle(workspace:UUID,action:str,body:dict):
         if action=="rfq":
             return pdf(state,body.get("data",{}).get("key"))
         if action=="preview":
+            require(not state.get("issued"),"Issued order is locked")
             state["policy"] = Policy(**body.get("data",{})).model_dump()
         elif action!="read":
             version = state["version"]
@@ -122,6 +127,10 @@ def handle(workspace:UUID,action:str,body:dict):
     plan=state.get("issued") or next(iter(result["plans"]),None)
     if state.get("issued"): result["plans"][0]=plan
     return dict(**state,**result,rescue=rescue(state,plan),stress=stress(state,result))
+
+@app.get("/health")
+def health():
+    return {"version":"3.0","status":"ok"}
 
 @app.get("/case")
 def guided():
@@ -153,7 +162,7 @@ def code(url:str):
                     media_type="image/svg+xml")
 
 def pdf(s,k):
-    require(k in s["shipment"])
+    require(isinstance(k,str) and k in s["shipment"])
     l = s["lots"][k]
     p = s["policy"]
     stream = BytesIO()
@@ -164,7 +173,7 @@ def pdf(s,k):
     page.setFont("Helvetica-Bold",23)
     page.drawString(44,777,"LotBridge    /    Request for quotation")
     page.setFont("Helvetica",12)
-    page.drawString(44,735,f"LB-{k}-{s['version']}    |    NON-BINDING    |    SYNTHETIC DEMO")
+    page.drawString(44,735,f"LB-{k}-{s.get('issue_version','legacy')}    |    NON-BINDING    |    SYNTHETIC DEMO")
     page.setFillColorRGB(.05,.23,.21)
     for i,(label,value) in enumerate([
         ("Supplier",l["name"]+" / "+l["city"]),("Destination","Chakan, Pune"),

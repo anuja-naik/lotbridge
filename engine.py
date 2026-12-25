@@ -27,6 +27,9 @@ class Lot(BaseModel):
     age: int = Field(ge=0, le=999)
     report: str = Field(min_length=1, max_length=20, pattern=r"^[A-Z0-9-]+$")
 
+    lab: str = Field("",max_length=70)
+    date: str = Field("",max_length=10)
+    fingerprint: str = Field("",pattern=r"^([0-9a-f]{64})?$")
     minimum: int = Field(1,ge=1,le=100)
     km: int = Field(30,ge=1,le=5000)
     method: str = Field("M1",pattern=r"^[A-Z0-9-]{1,12}$")
@@ -62,6 +65,7 @@ def seed():
                 approvals=[], events=[], shipment={}, version=0)
 
 def screen(k,l,p,elapsed):
+    if l.get("failed"): return "Quarantined","Failed assay · replacement evidence required"
     if not l["online"]: return "Offline","Supplier unavailable"
     if l["days"]+elapsed > p.days: return "Late","Arrival after deadline"
     if l["linked"] != k: return "Review","Report belongs to lot "+l["linked"]
@@ -178,7 +182,7 @@ def solve(s):
             threshold=100*(no["cost"]-base["cost"])/(no["cost"]-yes["cost"])
         optimistic=deepcopy(s)
         optimistic["lots"][k]["upper"]=l["nominal"]
-        candidate=optimal(optimistic,"Economic")
+        candidate=optimal(optimistic,p.mode)
         bound=None
         if candidate and k in candidate["q"]:
             candidate["upper"]+=(l["upper"]-l["nominal"])*candidate["q"][k]/p.tonnes
@@ -250,7 +254,7 @@ def rescue(s,plan):
     for i,(k,j) in enumerate(edges):
         v=np.zeros(2*n)
         v[i]=1
-        v[i+n]=-s["lots"][k]["minimum"]
+        v[i+n]=-(s["lots"][k]["minimum"] if s["policy"]["split"] else s["lots"][k]["qty"])
         constraints.append(LinearConstraint(v.copy(),0,np.inf))
         v[i+n]=-remaining[k]
         constraints.append(LinearConstraint(v.copy(),-np.inf,0))

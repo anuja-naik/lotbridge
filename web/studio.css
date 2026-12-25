@@ -105,3 +105,25 @@ a{color:var(--green)}
 .delivery svg{position:absolute;right:-14px;top:-11px;color:white;padding:5px;width:27px;height:27px;border-radius:50%;background:var(--green)}
 .working:before{content:"";position:fixed;inset:0 auto auto 0;height:3px;background:#78c853;width:100%;transform-origin:left;animation:grow 1.4s ease-out both;z-index:100}
 .working button{cursor:progress}
+.network,#routes{overflow:hidden}
+main section,dialog[open],.scene,.sceneBody img{animation:none}
+.nextstep,.assay{background:#e9f3e3;border:1px solid #cddfc7;padding:18px 22px;border-radius:16px;margin-bottom:16px}
+.nextstep{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.nextstep small{font-size:10px;font-weight:700;letter-spacing:1.3px;color:#386455}
+.nextstep h2{margin:6px 0;font-size:21px}
+.nextstep span{font-size:13px;color:#39594e}
+.assay input{accent-color:#126348;padding:0;cursor:pointer}
+.assay output{display:block;font-size:19px;font-weight:650;color:#963c19;margin-top:10px}
+@media(max-width:760px){
+ .nextstep,.assay{padding:14px}
+ .nextstep button{width:100%}
+ aside{scroll-snap-type:x proximity}
+ aside button{scroll-snap-align:center;min-height:44px}
+ .fields{grid-template-columns:1fr}
+ .scroll table,.scroll tbody,.scroll td{display:block;width:100%}
+ .scroll thead{display:none}
+ .scroll tr:not([hidden]){display:grid;grid-template-columns:1fr 1.6fr;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+ .scroll td{border:0;padding:5px;white-space:normal;overflow-wrap:anywhere}
+ .scroll td:nth-child(4):after{content:" / t"}
+ .scroll td:nth-child(5):before{content:"Upper "}
+}

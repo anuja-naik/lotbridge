@@ -1,4 +1,8 @@
-# LotBridge 2.0
+# LotBridge 3.0
+
+[Open the live workspace](https://lotbridge-alpha.vercel.app/) · [Demo guide](docs/DEMO.md)
+
+Try **Compare test outcomes** and move the lot B upper bound to see where the 10 t blend crosses 4%. This preview leaves the order unchanged. Failed assays quarantine stock for the remainder of the demo. Reset starts a fresh case. Imported PDF records retain source metadata and a SHA-256 fingerprint for comparison. This does not authenticate the lab or certify editable fields. Roles, transactions and materials are simulated.
 
 **Evidence-led industrial by-product exchange**
 WattIfWeWin · Harsh Takalkar and Anuja Naik · PICT Pune
