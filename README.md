@@ -4,7 +4,7 @@
 Build to Lead Challenge 2026–27 · Round 2 · Team WattIfWeWin  
 Harsh Takalkar and Anuja Naik · PICT Pune
 
-[**Open LotBridge**](https://lotbridge-alpha.vercel.app/) · [Play the five-scene case study](https://lotbridge-alpha.vercel.app/workspace.html#case) · [Try the optimizer](https://lotbridge-alpha.vercel.app/workspace.html) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
+[**Open LotBridge**](https://lotbridge-alpha.vercel.app/) · [Play the five-scene case study](https://lotbridge-alpha.vercel.app/workspace.html#case) · [Try the optimizer](https://lotbridge-alpha.vercel.app/workspace.html) · [**Watch prototype demo**](https://youtu.be/YWZL3Csw5BY) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
 
 [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [URLs and API](#urls-and-api) · [Setup](#run-locally) · [Tests](#verification) · [Documentation](#project-guide)
 
@@ -15,6 +15,12 @@ A processor in Chakan needs 10 tonnes of recycled polypropylene. The cheapest of
 LotBridge helps processors and aggregators decide which lots to combine, whether more evidence is worth requesting and how to recover if a supplier drops out.
 
 ![Illustration of the Chakan receiving plant](web/plant.svg)
+
+## Prototype demonstration
+
+[![Watch the LotBridge prototype walkthrough on YouTube](https://i.ytimg.com/vi/YWZL3Csw5BY/hqdefault.jpg)](https://youtu.be/YWZL3Csw5BY)
+
+[**Watch the full prototype walkthrough on YouTube**](https://youtu.be/YWZL3Csw5BY) — Round 2 submission video.
 
 ## Test Before Commit
 
@@ -149,6 +155,7 @@ Export the workspace JSON from **Activity** before resetting. The demo QR opens 
 | Destination | Link |
 | --- | --- |
 | Public prototype | [Homepage](https://lotbridge-alpha.vercel.app/) · [Workspace](https://lotbridge-alpha.vercel.app/workspace.html) · [Guided case](https://lotbridge-alpha.vercel.app/workspace.html#case) |
+| Demo video | [YouTube walkthrough](https://youtu.be/YWZL3Csw5BY) |
 | Decision tools | [Test Before Commit](https://lotbridge-alpha.vercel.app/workspace.html#test) · [Stress lab](https://lotbridge-alpha.vercel.app/workspace.html#stress) · [Material rescue](https://lotbridge-alpha.vercel.app/workspace.html#rescue) |
 | Role entry points | [Supplier](https://lotbridge-alpha.vercel.app/workspace.html#supplier) · [Quality](https://lotbridge-alpha.vercel.app/workspace.html#quality) · [Buyer](https://lotbridge-alpha.vercel.app/workspace.html#buyer) · [Operations](https://lotbridge-alpha.vercel.app/workspace.html#operations) |
 | Sample data | [Lot B passport](https://lotbridge-alpha.vercel.app/workspace.html#lot-B) · [Generated report](https://lotbridge-alpha.vercel.app/sample.pdf) · [Reference case JSON](https://lotbridge-alpha.vercel.app/case) |
