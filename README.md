@@ -349,10 +349,10 @@ Future work includes authenticated organization accounts, independently enforced
 
 | Member | Role |
 | --- | --- |
-| Harsh Takalkar | Team leader and project contributor |
-| [Anuja Naik](https://github.com/anuja-naik) | Team member and project contributor |
+| Harsh Takalkar | Team leader — frontend and backend development |
+| [Anuja Naik](https://github.com/anuja-naik) | ML and intelligent decision-engine development — mathematical optimization and evidence-driven analytics |
 
-Individual module ownership is not specified here because a verified contribution breakdown is not available.
+The decision engine uses mathematical optimization and OCR rather than a trained ML model.
 
 ## Acknowledgements and license
 
