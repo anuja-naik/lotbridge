@@ -40,3 +40,16 @@ class Regression(unittest.TestCase):
 
     def test_fingerprint(self):
         self.assertEqual(len(extract(example())['values']['fingerprint']),64)
+
+    def test_scenario(self):
+        s=seed()
+        r=app.recovery(s,dict(tonnes=10,unavailable=['A','C']))
+        self.assertEqual(r['plan']['cost'],148400)
+        self.assertIn('73 t',app.recovery(s,dict(tonnes=100))['advice'])
+        self.assertEqual(s,seed())
+
+    def test_uncertain(self):
+        s=seed()
+        app.transition(s,'inconclusive',{'key':'B'})
+        self.assertEqual(s['lots']['B']['upper'],8)
+        self.assertEqual(optimal(s)['cost'],138000)

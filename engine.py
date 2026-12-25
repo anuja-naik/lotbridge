@@ -140,9 +140,13 @@ def optimal(s, mode=None):
         unit[n+i]=0
         unit[-1]=-1
         add(unit,higher=0)
+    # Group multiple lots from the same named supplier for diversification.
+    suppliers=[l["name"].strip().casefold() for l in stock.values()]
+    for supplier in sorted(set(suppliers)):
+        add(np.r_[[int(name==supplier) for name in suppliers],np.zeros(n),-1],higher=0)
     def run(objective):
         result=milp(objective,integrality=1,bounds=Bounds(0,np.r_[cap,np.ones(n),p.tonnes]),
-                    constraints=LinearConstraint(np.array(rows),lo,hi),options={"mip_rel_gap":0})
+                    constraints=LinearConstraint(np.array(rows),lo,hi),options={"mip_rel_gap":0,"time_limit":4})
         if result.status==2: return None
         if not result.success: raise RuntimeError(result.message)
         return np.rint(result.x).astype(int)
@@ -158,7 +162,7 @@ def optimal(s, mode=None):
                 handling=p.tonnes*300,testing=s["paid"],cost=int(costs@x)+s["paid"],
                 nominal=float(col("nominal")@x[:n]/p.tonnes),
                 upper=float(col("upper")@x[:n]/p.tonnes),tkm=int(col("km")@x[:n]),
-                share=max(q.values())*100/p.tonnes,arrival=s["elapsed"]+max(stock[k]["days"] for k in q))
+                share=max(sum(q.get(k,0) for k,name in zip(stock,suppliers) if name==supplier) for supplier in set(suppliers))*100/p.tonnes,arrival=s["elapsed"]+max(stock[k]["days"] for k in q))
 
 def solve(s):
     p=Policy(**s["policy"])
@@ -172,6 +176,7 @@ def solve(s):
         sim=deepcopy(s)
         sim["elapsed"]+=p.wait
         sim["paid"]+=p.fee
+        uncertain=optimal(sim)
         sim["lots"][k]["upper"]=l["nominal"]
         yes=optimal(sim)
         sim["lots"][k]["online"]=False
@@ -191,7 +196,7 @@ def solve(s):
                 bound=l["upper"]+(p.limit-candidate["upper"])*p.tonnes/candidate["q"][k]
             else: candidate=None
         else: candidate=None
-        tests.append(dict(key=k,yes=yes,no=no,gain=gain,threshold=threshold,candidate=candidate,bound=bound))
+        tests.append(dict(key=k,uncertain=uncertain,yes=yes,no=no,gain=gain,threshold=threshold,candidate=candidate,bound=bound))
     tests.sort(key=lambda t:t["gain"] if t["gain"] is not None else -1e12,reverse=True)
     plans=[base] if base else []
     blocked=[]
@@ -264,3 +269,31 @@ def rescue(s,plan):
     return [dict(key=k,buyer=buyers[j][0],limit=buyers[j][1],qty=round(float(v)),
                  reason="Above primary blend cap alone" if s["lots"][k]["upper"]>s["policy"]["limit"] else "Unallocated supply")
             for (k,j),v in zip(edges,res.x) if v>.5]
+
+class Shock(BaseModel):
+    unavailable: list[str] = Field(default_factory=list,max_length=15)
+    delay: int = Field(0,ge=0,le=30)
+    freight: int = Field(100,ge=0,le=300)
+    tonnes: int = Field(ge=1,le=500)
+
+def recovery(state, data):
+    shock=Shock(**data)
+    trial=deepcopy(state)
+    trial['policy'].update(tonnes=shock.tonnes,freight=shock.freight)
+    trial['elapsed']+=shock.delay
+    for key in shock.unavailable:
+        if key in trial['lots']:
+            trial['lots'][key]['online']=False
+    plan=optimal(trial)
+    advice=''
+    if not plan:
+        trial['policy'].update(budget=100000000,mode='Economic')
+        alternative=optimal(trial)
+        if alternative:
+            advice=f"Minimum additional budget INR {alternative['cost']-state['policy']['budget']:,} for {shock.tonnes} t."
+        else:
+            p=Policy(**trial['policy'])
+            capacity=sum(l['qty'] for k,l in trial['lots'].items() if screen(k,l,p,trial['elapsed'])[0]=='Eligible')
+            advice=f"Eligible supply {capacity} t. "
+            advice+=f"At least {shock.tonnes-capacity} t missing." if capacity<shock.tonnes else "Check lot sizes, minimum orders and blend compatibility."
+    return dict(plan=plan,advice=advice)

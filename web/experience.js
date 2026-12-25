@@ -61,7 +61,7 @@ function strategies(s,interactive=true){
 }
 function overview(){
   const t=locked?null:state.tests[0]
-  return `<div class="nextstep"><div><small>CHAKAN · PROCUREMENT DECISION</small>
+  return `<div class="nextstep"><div><small>NEXT DECISION</small>
   <h2>${locked?'Follow the issued lots':t?.gain>0?'Testing lot '+t.key+' could save '+money(t.gain):best?'Ready for human review':'No feasible allocation'}</h2>
   <span>${locked?'Record receipt, acceptance and reuse separately.':t?.gain>0?'Favorable result includes the '+money(policy.fee)+' fee. Fallback: '+amount(t.no)+'.':best?'Check the evidence and delivered cost before issuing quotes.':'Review demand, available inventory and budget.'}</span></div>
   ${btn(locked?'View shipments':t?.gain>0?'Compare test outcomes':best?'Check plan':'Edit constraints','go('+(locked?5:t?.gain>0?3:best?4:2)+')','ArrowRight','primary')}</div>
@@ -69,6 +69,7 @@ function overview(){
   <div class="decision">
     <div class="row"><small>${destinations[policy.mode]}</small>${tag(locked?'Issued':best?'Feasible':'No match',best?'':'warn')}</div>
     <div class="price">${amount(best)}</div>
+    ${best?row("Budget remaining",money(policy.budget-best.cost))+row("Quality headroom",pct(policy.limit-best.upper)+" pts"):""}
     <p>${best?money(Math.round(best.cost/policy.tonnes))+' / t delivered · day '+best.arrival:'Try changing demand or the budget.'}</p>
     ${best?bar(Object.values(best.q))+best.keys.map((k,i)=>`<button class="lotline" onclick="lot('${k}')"><span><i class="dot" style="background:${colors[i%5]}"></i>${state.lots[k].name}</span><b>${best.q[k]} t ›</b></button>`).join('')+
     row('Blend upper bound',pct(best.upper)+' / '+policy.limit+'%'):''}
@@ -101,7 +102,7 @@ function stressLab(){
   return `<div class="twin row"><div><small>Independent disruptions</small><div class="price">${n} of ${cases.length} covered</div>
     Each case starts from the current order. This is a scenario count, not a probability.</div>
     <div class="dial" style="--angle:${360*n/cases.length}deg"><b>${Math.round(n/cases.length*100)}%</b></div></div>
-    <div class="row bench"><h2>Recovery plans</h2>${locked?'':btn('Diversify supply',"mode('Resilient',true)",'GitBranch','primary')}</div>
+    ${scenarioForm()}<div class="row bench"><h2>Recovery plans</h2>${locked?'':btn('Diversify supply',"mode('Resilient',true)",'GitBranch','primary')}</div>
     <div class="grid">${cases.map((c,i)=>`<div class="card reveal" style="--delay:${i*.08}s"><div class="row"><h3>${c.title}</h3>${tag(c.plan?'Covered':'Shortfall',c.plan?'':'bad')}</div>
     <strong>${amount(c.plan)}</strong>${c.plan?bar(Object.values(c.plan.q))+tonnage(c.plan)+'<p>Change in spend '+(c.delta>0?'+':'')+money(c.delta)+' · day '+c.plan.arrival+'</p>':'<p>No combination satisfies every constraint.</p>'}</div>`).join('')}</div>
     <p>Demand shocks change total tonnage. Comparisons show total spend. Issued orders are never modified.</p>`
@@ -112,7 +113,7 @@ function rescueView(){
   Primary allocations stay reserved. Each remaining tonne can go to only one processor.
   ${matches.map((m,i)=>`<div class="flow reveal" style="--delay:${i*.15}s"><b>Lot ${m.key} · ${state.lots[m.key].upper}%</b><i></i><strong>${m.qty} t</strong><i></i><b>${m.buyer}</b></div>`).join('')}</div>
   <div class="grid">${matches.map(m=>card(`<div class="row">${tag('LB-'+m.key)}${btn('Inspect',`lot('${m.key}')`,'ArrowUpRight','plain')}</div><h2>${m.buyer}</h2><p>${m.reason}</p>
-    ${row('Available match',m.qty+' t')}${row('Lot upper / buyer cap',state.lots[m.key].upper+'% / '+m.limit+'%')}`)).join('')}</div>
+    ${row('Available match',m.qty+' t')}${row('Lot upper / buyer cap',state.lots[m.key].upper+'% / '+m.limit+'%')}${rescueEconomics(m)}`)).join('')}</div>
   <p>Exploratory matches for the same PP stream. Bhosari accepts up to 5 t within 7 days. Talegaon accepts up to 6 t within 9 days. Both use independent caps and modeled lead times. Confirm freight, process compatibility and buyer approval separately. No match counts as reuse.</p>`
 }
 let draftReport, reportUrl
@@ -281,4 +282,47 @@ function showBlend(input,key){
   const fits=blend<=policy.limit+1e-9
   out.style.color=fits?'#126348':'#963c19'
   out.textContent=pct(value)+' → '+pct(blend)+' blend · '+(fits?'within':'exceeds')+' '+policy.limit+'% limit'
+}
+
+function scenarioForm(){
+  return card(`<h2>Simulate a disruption</h2><p>Combine supplier withdrawals with a delay or a new freight quote. This preview leaves the order unchanged.</p>
+    <form onsubmit="event.preventDefault();simulate(this)">
+    <fieldset><legend>Withdraw lots</legend><div class="flex">${Object.keys(state.lots).filter(k=>state.status[k][0]==='Eligible').map(k=>`<label class="pick"><input type="checkbox" name="lot" value="${k}"> LB-${k}</label>`).join('')}</div></fieldset>
+    ${fields({tonnes:'Demand (t)',freight:'Freight (% of quote)'},policy)}
+    <label>Extra delay (days)<input type="number" name="delay" min="0" max="30" value="0" required></label>
+    <button class="primary">Find recovery plan</button><div aria-live="polite" class="result"></div></form>`)
+}
+async function simulate(form){
+  const values=new FormData(form), out=form.querySelector('.result')
+  const button=form.querySelector('button')
+  button.disabled=true
+  out.textContent='Checking available supply…'
+  try{
+    const {plan,advice}=await api('scenario',{...Object.fromEntries(values),unavailable:values.getAll('lot')})
+    out.textContent=plan?tonnage(plan)+' · '+amount(plan)+' · day '+plan.arrival+' · '+pct(plan.upper)+' upper blend · '+money(plan.cost-best.cost)+' change in total spend':advice
+  }catch(e){out.textContent='Unable to calculate. Try again.'}
+  finally{button.disabled=false}
+}
+function exportRecord(){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({synthetic:true,exported:new Date().toISOString(),...state},null,2)],{type:'application/json'}))
+  a.download='LotBridge-decision-v'+state.version+'.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function sensitivity(t){
+  if(!best||!t.yes||!t.no)return ''
+  return `<details class="sensitivity"><summary>What is the test worth?</summary>
+    <p>Assume only pass and failure. Enter your own favorable probability. No probability is predicted.</p>
+    <label>Favorable probability (%)<input type="number" min="0" max="100" step="any" placeholder="0–100" oninput="this.parentElement.nextElementSibling.textContent=this.value!==''&&this.checkValidity()?'Expected saving '+money(Math.round(${best.cost}-((this.value/100)*${t.yes.cost}+(1-this.value/100)*${t.no.cost}))):''"></label><output aria-live="polite"></output></details>`
+}
+function rescueEconomics(m){
+  return `<details><summary>Check commercial viability</summary><p>Enter an alternate buyer offer and route costs for these ${m.qty} tonnes.</p>
+  <form oninput="margin(this,${m.qty},${state.lots[m.key].price})">
+  ${['Buyer offer ₹/t','Processing ₹/t','Total freight ₹'].map(label=>`<label>${label}<input required type="number" min="0" max="10000000"></label>`).join('')}
+  <output aria-live="polite"></output></form></details>`
+}
+function margin(form,q,price){
+  const [offer,processing,freight]=Array.from(form.querySelectorAll('input'),x=>+x.value)
+  form.querySelector('output').textContent=form.checkValidity()?'Estimated margin after material, processing and freight '+money((offer-processing-price)*q-freight):'Complete all costs'
 }

@@ -67,14 +67,15 @@ function go(n){
     [0,1,8,2,3,9,10,4,5,6,7].map(j=>(j===0?'<small>Sourcing</small>':j===2?'<small>Decision tools</small>':j===4?'<small>Operations</small>':'')+btn(links[j][0],'go('+j+')',links[j][1],n===j?'on':'')).join('')+
     '<div class="bottom">'+btn('Demo guide','guide()','CircleHelp')+'<p style="padding:10px">WattIfWeWin · Pune<br>Build to Lead 2026–27</p></div>'
   const actions=['<div class="flex">'+btn('Edit order','go(2)','SlidersHorizontal')+btn('Play case study','playCase(0)','Activity','primary')+'</div>',locked?'':btn('Register lot','register()','Plus','primary')]
-  $('main').innerHTML=`<header><div class="flex">${icon('Factory')} Pune cluster &nbsp; / &nbsp; Chakan plant</div>
-    <div class="flex">${tag('Synthetic demo')}${btn('Guide','guide()','','plain')}${btn('Reset','reset()','RotateCcw','plain')}</div></header>
-    <section><div class="title"><div><h1>${n===0?'Supply network':links[n][0]}</h1>
+  $('main').innerHTML=`<header><div class="flex">${icon('Factory')} Chakan plant · Pune</div>
+    <div class="flex"><select aria-label="Demo role" onchange="go(Number(this.value))"><option disabled selected>Demo roles</option><option value="1">Supplier</option><option value="0">Buyer</option><option value="8">Quality</option><option value="5">Logistics</option></select>${tag('Synthetic demo')}${btn('Guide','guide()','','plain')}${btn('Reset','reset()','RotateCcw','plain')}</div></header>
+    <section><div class="title"><div><h1>${n===0?'Procurement overview':links[n][0]}</h1>
     <div class="muted">PP regrind &nbsp; · &nbsp; ${policy.tonnes} t required &nbsp; · &nbsp; ${policy.limit}% blend limit &nbsp; · &nbsp; Day ${state.elapsed} of ${policy.days}</div></div>${actions[n]||''}</div>
     ${[overview,exchange,builder,tests,approve,ship,impact,historyView,reader,stressLab,rescueView][n]()}</section>
     <footer>Simulation only · Whole or split lots · Fictional suppliers and evidence · No purchase or dispatch is sent.</footer>`
   window.scrollTo(0,0)
   if(n===0) animateMap()
+  $('side').querySelector?.('.on')?.scrollIntoView({block:'nearest',inline:'nearest'})
   if(n===2&&!locked) $('policy').oninput=()=>{clearTimeout(window.planTimer);window.planTimer=setTimeout(()=>{if(page===2)preview()},260)}
 }
 function guide(){
@@ -195,7 +196,7 @@ function tests(){
       <strong>${amount(b)}</strong><p>${names(b)} ${b?' · '+pct(b.upper)+' · day '+b.arrival:'· review constraints'}</p>
       ${b?costs(b):''}${btn('Apply simulated '+(good?'pass':'failure'),`act('${good?'pass':'fail'}',{key:'${k}'},0)`,'ArrowRight',good?'primary':'')}`)
     }
-    return card(`${assayPanel(t)}${testGraphic(t)}<div class="row"><h2>Lot ${k} · ${state.lots[k].name}</h2>${tag(money(policy.fee)+' · '+policy.wait+(policy.wait===1?' day':' days'))}</div>
+    return card(`${assayPanel(t)}${sensitivity(t)}${testGraphic(t)}<div class="row"><h2>Lot ${k} · ${state.lots[k].name}</h2>${tag(money(policy.fee)+' · '+policy.wait+(policy.wait===1?' day':' days'))}</div>
       <p>Without a test · ${names(best)} · ${amount(best)}</p>
       ${a?`<div class="tint"><b>${names(a)} · ${amount(a)} before testing</b>
       <strong>${pct(a.nominal)} nominal → ${pct(a.upper)} upper</strong>
@@ -203,7 +204,7 @@ function tests(){
       ${t.bound>=state.lots[k].nominal-1e-9?'This allocation meets the blend limit if lot '+k+' has a reviewed upper bound at or below '+pct(t.bound)+'.':'Testing this lot alone cannot establish the limit for this allocation.'}</div>`:''}
       ${row('Potential net saving',t.gain>0?money(t.gain):t.gain===null?'No comparable plan':'None')}
       ${t.threshold!==null?row('Break-even favorable probability',t.threshold.toFixed(2)+'%')+'<p>Testing costs less on average above this threshold if the two outcomes cover all cases and the fallback remains available. The actual probability is unknown.</p>':''}
-      <div class="grid">${branch(true)}${branch(false)}</div><p>Applying a branch spends the fee, advances time and clears approvals. Use Reset to replay.</p>`)
+      <div class="grid">${branch(true)}${branch(false)}</div>${t.uncertain!==undefined?card('<h3>Inconclusive · existing bounds retained</h3><p>'+names(t.uncertain)+' · '+amount(t.uncertain)+' after the fee and delay</p>'+btn('Apply inconclusive result',"act('inconclusive',{key:'"+k+"'},0)")):''}<p>Applying a branch spends the fee, advances time and clears approvals. Use Reset to replay.</p>`)
   }).join('')
 }
 function approve(){
@@ -247,7 +248,7 @@ function impact(){
     row('Rejected',total('Rejected'))+'<p>No emissions or landfill credit is assigned to a listing or quote.</p>')
 }
 function historyView(){
-  return card('<h2>Order history</h2><p>Latest 80 changes · local time</p>'+
+  return card(btn('Export decision record','exportRecord()')+'<h2>Order history</h2><p>Latest 80 changes · local time</p>'+
     (state.events.map(e=>`<details class="item"><summary>${e.event} · ${amount(e.plan)}</summary>
       <p>${new Date(e.time).toLocaleString()} · ${names(e.plan)} · ${e.policy.tonnes} t · ${e.policy.limit}% limit · ${money(e.policy.budget)} budget</p>
       ${e.plan?row('Upper bound',pct(e.plan.upper))+row('Test spend',money(e.plan.testing)):''}</details>`).join('')||'Changes will appear here.'))

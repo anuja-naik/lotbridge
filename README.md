@@ -1,4 +1,6 @@
-# LotBridge 3.0
+# LotBridge 3.1
+
+Use Stress lab to combine lot withdrawals, delays and freight changes. Material rescue estimates the margin of each match using manual offers. Activity exports the current synthetic workspace as JSON. Role shortcuts only change the view. The sensitivity calculator assumes two outcomes and excludes inconclusive results. Supplier concentration groups normalized supplier names. Use only synthetic data on this single-instance SQLite demonstration.
 
 [Open the live workspace](https://lotbridge-alpha.vercel.app/) · [Demo guide](docs/DEMO.md)
 

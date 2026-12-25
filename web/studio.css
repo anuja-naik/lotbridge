@@ -127,3 +127,40 @@ main section,dialog[open],.scene,.sceneBody img{animation:none}
  .scroll td:nth-child(4):after{content:" / t"}
  .scroll td:nth-child(5):before{content:"Upper "}
 }
+:root{--ink:#082F2A;--green:#147D64;--lime:#C9F76F;--canvas:#F5F6F1;--amber:#D6A24B;--reject:#C74646;--gray:#506963}
+body{background:var(--canvas)}
+aside{background:var(--ink);border:0;color:white;padding:24px 12px}
+aside button,aside .bottom p{color:#d2e5de}
+aside small{color:#9ebeb3}
+aside button:hover{background:#19463f}
+aside .on,aside .on svg{color:var(--ink);background:var(--lime)}
+.mark{background:var(--green)}
+header select{width:auto;padding:7px 10px;border-radius:8px;font-size:13px}
+.nextstep{background:#e5f1e5;border-left:4px solid var(--green)}
+.nextstep small{color:var(--green)}
+.decision{background:white}
+.decision .item{margin:4px 0}
+.tag.warn{border-left:3px solid var(--amber);color:#794b08;background:#fff4df}
+.tag.bad{border-left:3px solid var(--reject);color:#902e2e;background:#fff0ed}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:12px;min-width:0}
+.pick{display:flex;align-items:center;gap:6px;margin:0;padding:8px;background:var(--canvas);border-radius:8px}
+.pick input{width:16px;margin:0;accent-color:var(--green)}
+.result:not(:empty),output:not(:empty){display:block;background:#edf6e9;border-radius:10px;padding:12px;margin:12px 0;color:var(--ink);font-weight:650}
+.sensitivity{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:12px}
+.card,.decision,.stage,.grid>*{min-width:0}
+.card{overflow-wrap:anywhere}
+button.primary:hover{background:#095f4b}
+@media(max-width:760px){
+ aside{padding:5px 8px}
+ aside .brand{font-size:16px}
+ aside button{padding:9px}
+ header{gap:6px}
+ header .flex{gap:4px}
+ header select{max-width:110px}
+ .title h1{font-size:24px}
+ .decision .primary,.nextstep button{min-height:44px}
+ .stage{grid-template-columns:minmax(0,1fr)}
+ .choice{grid-template-columns:minmax(0,1fr) auto}
+ .flow{flex-wrap:wrap}
+ input,select{font-size:16px}
+}

@@ -15,9 +15,9 @@ from reportlab.graphics import renderSVG
 from evidence import extract, example
 from fastapi import Request
 from starlette.concurrency import run_in_threadpool
-from engine import rescue, stress, seed, solve, Policy, Lot
+from engine import recovery, rescue, stress, seed, solve, Policy, Lot
 
-app = FastAPI(title="LotBridge",version="3.0")
+app = FastAPI(title="LotBridge",version="3.1")
 db = os.getenv("LOT_DB","lotbridge2.db")
 
 @app.exception_handler(ValidationError)
@@ -86,13 +86,13 @@ def transition(s,action,data):
                 require(not lots[k].get("failed"),"Failed lot is quarantined")
                 lots[k]["online"] = not lots[k]["online"]
                 event = "Lot "+k+(" restored" if lots[k]["online"] else " withdrawn")
-        elif action in ("pass","fail"):
+        elif action in ("pass","fail","inconclusive"):
             require(any(t["key"]==k for t in result["tests"]))
             s["paid"] += p["fee"]
             s["elapsed"] += p["wait"]
             if action=="pass":
                 lots[k]["upper"] = lots[k]["nominal"]
-            else:
+            elif action=="fail":
                 lots[k]["failed"] = True
                 lots[k]["online"] = False
             event = f"Simulated test {k} · {action} · INR {p['fee']}"
@@ -109,9 +109,12 @@ def handle(workspace:UUID,action:str,body:dict):
     require(isinstance(body.get("data",{}),dict),"Expected form data")
     with sqlite3.connect(db,timeout=10) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS spaces(id TEXT PRIMARY KEY, state TEXT)")
-        conn.execute("BEGIN IMMEDIATE")
+        if action not in ("read","preview","scenario","rfq"):
+            conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT state FROM spaces WHERE id=?",(workspace.hex,)).fetchone()
         state = json.loads(row[0]) if row else seed()
+        if action=="scenario":
+            return recovery(state,body.get("data",{}))
         if action=="rfq":
             return pdf(state,body.get("data",{}).get("key"))
         if action=="preview":
@@ -130,7 +133,7 @@ def handle(workspace:UUID,action:str,body:dict):
 
 @app.get("/health")
 def health():
-    return {"version":"3.0","status":"ok"}
+    return {"version":"3.1","status":"ok"}
 
 @app.get("/case")
 def guided():
