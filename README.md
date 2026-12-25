@@ -1,5 +1,7 @@
 # LotBridge
 
+**Turn industrial surplus into verified, reusable supply.**
+
 **Evidence-led industrial by-product exchange**  
 Build to Lead Challenge 2026–27 · Round 2 · Team WattIfWeWin  
 Harsh Takalkar and Anuja Naik · PICT Pune
@@ -7,6 +9,16 @@ Harsh Takalkar and Anuja Naik · PICT Pune
 [**Open LotBridge**](https://lotbridge-alpha.vercel.app/) · [Play the five-scene case study](https://lotbridge-alpha.vercel.app/workspace.html#case) · [Try the optimizer](https://lotbridge-alpha.vercel.app/workspace.html) · [**Watch prototype demo**](https://youtu.be/YWZL3Csw5BY) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
 
 [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [URLs and API](#urls-and-api) · [Setup](#run-locally) · [Tests](#verification) · [Documentation](#project-guide)
+
+## Project overview
+
+LotBridge is a functional procurement decision-support prototype for industrial processors and aggregators. It connects surplus material inventory, laboratory evidence, mathematical allocation, commercial risk analysis and human approvals in one workflow. Built for Build to Lead Challenge 2026–27, Round 2, it demonstrates a synthetic recycled polypropylene (PP) supply chain.
+
+## Problem statement
+
+Industrial surplus can remain unused when buyers cannot confidently establish material compatibility, delivered cost or availability. A low-priced lot may become expensive if its quality is uncertain, a shipment is delayed or a supplier withdraws. Comparing offers manually also makes it difficult to trace why a decision was made.
+
+Target users include procurement teams, quality officers, industrial aggregators and operations teams. The prototype addresses material selection, evidence review, contingency planning and alternative destinations for unused stock.
 
 **Would you spend ₹2,000 on a lab test if it could save ₹17,000 on a single order?**
 
@@ -16,11 +28,31 @@ LotBridge helps processors and aggregators decide which lots to combine, whether
 
 ![Illustration of the Chakan receiving plant](web/plant.svg)
 
-## Prototype demonstration
+## Proposed solution and innovation
+
+Rather than matching buyers and sellers on price alone, LotBridge screens evidence before optimizing a purchase, evaluates the economic value of additional testing, and preserves a fallback plan. Human quality and buyer approvals precede simulated RFQ issuance. Its distinguishing design is the combination of conservative quality bounds, test economics, disruption recovery and remaining-stock rescue in a single traceable workflow.
+
+## Key features
+
+| Capability | What it does |
+| --- | --- |
+| Lot Exchange | Register stock, commercial terms and report references; inspect eligibility and quarantine reasons. |
+| Report Reader | Extract labeled fields from PDF text or OCR and review them before acceptance. |
+| Plan Builder | Compare whole-lot and split-lot allocations, cost, diversification and transport objectives. |
+| Test Before Commit | Compare pass, fail and inconclusive scenarios, test fees and sensitivity to success probability. |
+| Stress Lab | Preview supplier withdrawals, delays, freight changes and demand shortfalls. |
+| Material Rescue | Match unallocated stock to alternate buyers and estimate commercial margin. |
+| Approval & RFQs | Require sequential demo approvals and generate non-binding PDF requests. |
+| Shipments and passports | Track simulated milestones and open sample lot records via QR. |
+| Impact and Activity | Compare environmental assumptions, confirmed reuse and export decision history. |
+
+## Screenshots and demo
 
 [![Watch the LotBridge prototype walkthrough on YouTube](https://i.ytimg.com/vi/YWZL3Csw5BY/hqdefault.jpg)](https://youtu.be/YWZL3Csw5BY)
 
-[**Watch the full prototype walkthrough on YouTube**](https://youtu.be/YWZL3Csw5BY) — Round 2 submission video.
+[**Watch the full prototype walkthrough on YouTube**](https://youtu.be/YWZL3Csw5BY) — Round 2 submission video. The walkthrough is the visual reference for the working interface; the plant artwork above is an illustration, not an application screenshot.
+
+[Open the interactive workspace](https://lotbridge-alpha.vercel.app/workspace.html) to explore the actual interface.
 
 ## Test Before Commit
 
@@ -87,7 +119,7 @@ flowchart TD
 
 **What counts as impact?** Material rescue reserves the primary order and allocates only remaining tonnes. Matches are exploratory. Dispatch, receipt, acceptance and reuse are separate milestones. The Impact view uses user-entered assumptions for environmental comparisons.
 
-## How the decision engine works
+## Technical implementation and technology stack
 
 - **Evidence screening** checks lot identity, review status, report age, method, units, availability, transit time and the individual quality cap.
 - **Mixed-integer linear programming** selects whole lots or integer tonnes while enforcing exact demand, minimum orders, budget and the weighted upper blend limit. Delivered cost includes material, fixed freight, handling and accrued test fees.
@@ -253,13 +285,42 @@ GitHub Actions runs these checks on push and pull request. The Node test uses a 
 
 Run `python benchmark.py` to reproduce the [synthetic solver benchmark](docs/benchmark.json). It measures a single optimization locally. The interactive demo accepts up to 15 lots per workspace.
 
-## Prototype boundaries
+### Recorded solver benchmark
+
+| Synthetic lots | Recorded solve time |
+| ---: | ---: |
+| 10 | 0.0078 s |
+| 100 | 0.0199 s |
+| 500 | 0.1683 s |
+| 1,000 | 0.539 s |
+
+Source: [recorded benchmark JSON](docs/benchmark.json), Python 3.12.16 and SciPy 1.17.0. These are individual local synthetic optimization measurements, not production throughput or end-to-end latency. The interactive workspace remains capped at 15 lots.
+
+## Innovation and expected impact
+
+- **Economic:** compare delivered procurement cost and the value of additional evidence; the worked example demonstrates a conditional ₹17,000 saving.
+- **Operational:** expose quality-bound violations and supply disruptions before committing an order.
+- **Environmental:** explore alternate destinations for surplus and distinguish potential reuse from confirmed reuse.
+
+These are modeled benefits, not measured industrial outcomes. [Field validation](docs/VALIDATION.md) is proposed; no buyer interviews are recorded.
+
+## Security and privacy
+
+Workspace identifiers are sent in a request header and stored locally in the browser. Version checks protect against stale writes. The identifier is not a substitute for authentication; anyone who obtains it can act in that workspace. PDF bytes are discarded after extraction, while reviewed structured fields are retained. Use only synthetic data. Keep database credentials in private environment variables, not in source control. Production role enforcement, retention controls and upload isolation remain future work.
+
+## Challenges, learnings and prototype boundaries
 
 The demo covers one synthetic PP regrind stream. Each processor must validate its own compatibility rules and measurement methods. The reader extracts labeled fields from the first page of PDFs up to 4 MB. A SHA-256 fingerprint helps compare source files but cannot establish laboratory authenticity.
 
 Role shortcuts share a browser workspace. Keep its identifier private. Production use requires authenticated roles, operational validation and durable storage. The [pilot plan](docs/RESEARCH.md) describes how to measure decision time, quality errors, delivered cost and actual reuse.
 
-## Repository map
+### Engineering decisions and future scope
+
+The prototype separates preview from mutation to avoid accidental order changes, uses conservative bounds instead of nominal-only acceptance, and keeps route estimates separate from quoted commercial inputs. The homepage works independently of backend startup.
+
+Future work includes authenticated organization accounts, independently enforced approvals, shared transactional inventory, durable hosted storage, document isolation, broader material compatibility rules and industrial pilot validation. No trained ML model is claimed: optimization is mathematical and document extraction uses PDF parsing and OCR.
+
+## Project structure and repository map
 
 | Path | Responsibility |
 | --- | --- |
@@ -281,3 +342,18 @@ Role shortcuts share a browser workspace. Keep its identifier private. Productio
 - [Two-minute walkthrough and submission copy](docs/DEMO.md)
 - [Structured evidence import](examples/report.json)
 - [Lucide icon license](docs/LUCIDE-LICENSE)
+
+## Team and contributions
+
+**WattIfWeWin · PICT Pune · Build to Lead Challenge 2026–27**
+
+| Member | Role |
+| --- | --- |
+| Harsh Takalkar | Team leader and project contributor |
+| [Anuja Naik](https://github.com/anuja-naik) | Team member and project contributor |
+
+Individual module ownership is not specified here because a verified contribution breakdown is not available.
+
+## Acknowledgements and license
+
+Built using [FastAPI](https://fastapi.tiangolo.com/), [SciPy](https://scipy.org/), [PDFium](https://pdfium.googlesource.com/pdfium/), [Tesseract](https://github.com/tesseract-ocr/tesseract), ReportLab and [Lucide](docs/LUCIDE-LICENSE). Optional mapping uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and [OSRM](https://project-osrm.org/). Hosting uses Vercel and Render. All demonstration inventory and laboratory reports are synthetic. Third-party components retain their respective licenses; no project-wide open-source license is asserted here.
