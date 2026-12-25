@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": false,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://lotbridge-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/extract",
+      "destination": "https://lotbridge-api.onrender.com/extract"
+    },
+    {
+      "source": "/case",
+      "destination": "https://lotbridge-api.onrender.com/case"
+    },
+    {
+      "source": "/sample.pdf",
+      "destination": "https://lotbridge-api.onrender.com/sample.pdf"
+    },
+    {
+      "source": "/code",
+      "destination": "https://lotbridge-api.onrender.com/code"
+    }
+  ]
+}
