@@ -6,6 +6,8 @@ Harsh Takalkar and Anuja Naik · PICT Pune
 
 [**Open LotBridge**](https://lotbridge-alpha.vercel.app/) · [Play the five-scene case study](https://lotbridge-alpha.vercel.app/workspace.html#case) · [Try the optimizer](https://lotbridge-alpha.vercel.app/workspace.html) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
 
+[Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [URLs and API](#urls-and-api) · [Setup](#run-locally) · [Tests](#verification) · [Documentation](#project-guide)
+
 **Would you spend ₹2,000 on a lab test if it could save ₹17,000 on a single order?**
 
 A processor in Chakan needs 10 tonnes of recycled polypropylene. The cheapest offer looks acceptable at a nominal blend of 3.6%. Using the upper bound in one supplier’s report brings it to **4.4%**, above the buyer’s **4% limit**.
@@ -48,6 +50,37 @@ All tested outcomes include the ₹2,000 fee. An inconclusive result preserves t
 | [Material rescue](https://lotbridge-alpha.vercel.app/workspace.html#rescue) | Follow unallocated stock to two potential buyers and enter commercial terms to estimate margin. |
 | [Operations](https://lotbridge-alpha.vercel.app/workspace.html#operations) | Review the plan, download non-binding RFQs and compare accepted tonnes with confirmed reuse. |
 
+## End-to-end workflow
+
+```mermaid
+flowchart TD
+    A[Supplier registers stock and commercial terms] --> B[Attach report details or scan PDF]
+    B --> C{Evidence reviewed and eligible?}
+    C -->|No| D[Hold lot and show screening reason]
+    C -->|Yes| E[Eligible stock]
+    F[Buyer sets demand, quality, budget and deadline] --> G[Optimize delivered cost or selected objective]
+    E --> G
+    G -->|No feasible plan| H[Inspect shortfall and revise requirements]
+    H --> F
+    G -->|Feasible| I{Would a test change the order?}
+    I -->|Compare outcomes| J[Preview fee, delay and fallback]
+    J -->|Record result| K[Update bounds, retain uncertainty or quarantine]
+    K --> C
+    I -->|Proceed| L[Quality approval then buyer approval]
+    L --> M[Issue mock RFQs and lock order]
+    M --> N[Quoted to dispatched to received]
+    N -->|Accepted| O[Confirm reuse separately]
+    N -->|Rejected| P[Record rejection]
+    O --> Q[Impact and activity export]
+    P --> Q
+    G -.-> S[Stress lab previews alternative supply]
+    G -.-> R[Material rescue matches remaining stock]
+```
+
+**What changes the order?** A preview leaves the saved order untouched. Recording an assay spends the fee and advances the clock. Changing supply, requirements or evidence clears earlier approvals. After issuance, the allocation is locked. Shipment updates keep the original RFQ reference.
+
+**What counts as impact?** Material rescue reserves the primary order and allocates only remaining tonnes. Matches are exploratory. Dispatch, receipt, acceptance and reuse are separate milestones. The Impact view uses user-entered assumptions for environmental comparisons.
+
 ## How the decision engine works
 
 - **Evidence screening** checks lot identity, review status, report age, method, units, availability, transit time and the individual quality cap.
@@ -63,6 +96,104 @@ All tested outcomes include the ₹2,000 fee. An inconclusive result preserves t
 | Documents | PDFium, Tesseract OCR and ReportLab |
 | Storage | SQLite by default, optional PostgreSQL |
 | Hosting | Vercel frontend with API requests routed to Render |
+
+## System architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser"]
+        Home["Homepage and sample calculator"]
+        UI["Interactive procurement workspace"]
+        Home --> UI
+    end
+    subgraph Edge["Vercel"]
+        Files["Static HTML, CSS, JS and artwork"]
+        Proxy["API rewrites"]
+    end
+    Files --> Home
+    Files --> UI
+    UI -->|HTTPS| Proxy
+    subgraph Server["Render · Python container"]
+        API["FastAPI · validation and order transitions"]
+        Solver["SciPy MILP · plans, stress and rescue"]
+        Reader["PDFium and Tesseract · evidence extraction"]
+        Writer["ReportLab · RFQ, sample PDF and QR"]
+        API <--> Solver
+        API <--> Reader
+        API <--> Writer
+    end
+    Proxy <--> API
+    API <-->|Default| DB[(SQLite)]
+    API <-->|Optional| PG[(PostgreSQL)]
+    UI -.-> Tiles["OpenStreetMap tiles"]
+    UI -.-> Routes["OSRM road estimates"]
+```
+
+The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. The optional road map uses fictional coordinates. Routing estimates leave the quoted freight and transit inputs unchanged.
+
+### State and traceability
+
+The browser stores a workspace UUID locally and sends it in the `X-Workspace` header. The backend stores one JSON record per workspace in the `spaces` table. SQLite and PostgreSQL are alternative stores. A version check prevents an older browser tab from overwriting newer changes.
+
+| Record | What it captures |
+| --- | --- |
+| Inventory and evidence | Quantity, minimum order, quote, location, report linkage, measurements, review and availability |
+| Policy and assays | Constraints, objective, elapsed days, fees and recorded test results |
+| Approvals and RFQs | Review sequence, issued allocation and fixed issue version |
+| Shipments and activity | Per-lot stage and up to 80 recent changes with plan and policy snapshots |
+
+Export the workspace JSON from **Activity** before resetting. The demo QR opens a sample lot in the scanning browser’s own workspace. It does not share the original buyer’s history.
+
+## URLs and API
+
+| Destination | Link |
+| --- | --- |
+| Public prototype | [Homepage](https://lotbridge-alpha.vercel.app/) · [Workspace](https://lotbridge-alpha.vercel.app/workspace.html) · [Guided case](https://lotbridge-alpha.vercel.app/workspace.html#case) |
+| Decision tools | [Test Before Commit](https://lotbridge-alpha.vercel.app/workspace.html#test) · [Stress lab](https://lotbridge-alpha.vercel.app/workspace.html#stress) · [Material rescue](https://lotbridge-alpha.vercel.app/workspace.html#rescue) |
+| Role entry points | [Supplier](https://lotbridge-alpha.vercel.app/workspace.html#supplier) · [Quality](https://lotbridge-alpha.vercel.app/workspace.html#quality) · [Buyer](https://lotbridge-alpha.vercel.app/workspace.html#buyer) · [Operations](https://lotbridge-alpha.vercel.app/workspace.html#operations) |
+| Sample data | [Lot B passport](https://lotbridge-alpha.vercel.app/workspace.html#lot-B) · [Generated report](https://lotbridge-alpha.vercel.app/sample.pdf) · [Reference case JSON](https://lotbridge-alpha.vercel.app/case) |
+| Backend | [Render service](https://lotbridge-api.onrender.com/) · [Health](https://lotbridge-api.onrender.com/health) · [Swagger UI](https://lotbridge-api.onrender.com/docs) · [ReDoc](https://lotbridge-api.onrender.com/redoc) · [OpenAPI JSON](https://lotbridge-api.onrender.com/openapi.json) |
+| Engineering | [Source](https://github.com/anuja-naik/lotbridge) · [Checks](https://github.com/anuja-naik/lotbridge/actions) · [Issues](https://github.com/anuja-naik/lotbridge/issues) |
+
+Use the sidebar for **Shipments**, **Impact** and **Activity**. The [Vercel configuration](web/vercel.json) proxies the application routes below. Use the Render links above for API documentation and health checks.
+
+<details>
+<summary>Endpoint reference and local request examples</summary>
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Application status and version on FastAPI |
+| GET | `/case` | Independent reference plan and test comparison |
+| GET | `/sample.pdf` | Synthetic laboratory report |
+| POST | `/extract` | Raw PDF bytes, maximum 4,000,000 bytes. Returns labeled fields, extraction source and fingerprint |
+| GET | `/code?url=…` | Encode a supplied HTTP or HTTPS URL as an SVG QR code |
+| POST | `/api/order/{action}` | Read, preview or update one demo workspace |
+
+Order requests use JSON and a private UUID in the `X-Workspace` header. Include the latest returned `version` for writes. For a conflict, read the current order again and review the changes before resubmitting.
+
+| Actions | Behavior |
+| --- | --- |
+| `read`, `preview`, `scenario` | Load the order, preview a policy or simulate disruptions |
+| `add`, `review`, `toggle`, `policy` | Register stock, confirm evidence, change supply or apply requirements |
+| `pass`, `fail`, `inconclusive`, `measured` | Record a simulated test outcome |
+| `quality`, `buyer`, `issue`, `rfq` | Approve in sequence, issue mock quotes and retrieve a lot’s PDF |
+| `advance`, `reset` | Advance a shipment or replace the current demo with the seed order |
+
+With the local server running, these two requests create a temporary identifier and compare a disruption without changing the order.
+
+```sh
+BASE=http://localhost:8000
+SPACE=$(python -c 'import uuid; print(uuid.uuid4())')
+curl -fsS "$BASE/api/order/read" -H "X-Workspace: $SPACE" \
+  -H 'Content-Type: application/json' -d '{}' | python -m json.tool
+curl -fsS "$BASE/api/order/scenario" -H "X-Workspace: $SPACE" \
+  -H 'Content-Type: application/json' \
+  -d '{"data":{"tonnes":10,"unavailable":["A","C"]}}' | python -m json.tool
+```
+
+The reference order costs ₹1,36,000. With A and C withdrawn, the default whole-lot recovery uses E and J at ₹1,48,400.
+
+</details>
 
 ## Run locally
 
@@ -91,6 +222,14 @@ For PostgreSQL, set `LOTBRIDGE_POSTGRES_URL` privately to a TLS-enabled connecti
 
 </details>
 
+### Deployment and troubleshooting
+
+- **Frontend** — deploy [web/](web/) as a static Vercel project. Update the rewrite destinations in [web/vercel.json](web/vercel.json) when using your own backend.
+- **Backend** — build the root [Dockerfile](Dockerfile) with a writable data directory. The container reads `PORT` and defaults to 8000. See [render.yaml](render.yaml) for the service blueprint.
+- **Workspace slow to open** — check the backend health link and retry after startup. The homepage calculator remains available independently.
+- **Sample report flagged** — QC-421 targets lot K. Use a fresh browser profile if K is occupied and you want to keep your current order.
+- **Scan missing fields** — check the first page, labels and OCR installation. Review the source before accepting extracted values.
+
 ## Verification
 
 ```sh
@@ -112,6 +251,18 @@ Run `python benchmark.py` to reproduce the [synthetic solver benchmark](docs/ben
 The demo covers one synthetic PP regrind stream. Each processor must validate its own compatibility rules and measurement methods. The reader extracts labeled fields from the first page of PDFs up to 4 MB. A SHA-256 fingerprint helps compare source files but cannot establish laboratory authenticity.
 
 Role shortcuts share a browser workspace. Keep its identifier private. Production use requires authenticated roles, operational validation and durable storage. The [pilot plan](docs/RESEARCH.md) describes how to measure decision time, quality errors, delivered cost and actual reuse.
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| [app.py](app.py) | FastAPI routes, persistence, approvals, shipments and PDF generation |
+| [engine.py](engine.py) | Screening, allocation, test scenarios, recovery and alternate destinations |
+| [evidence.py](evidence.py) | Sample reports, text extraction, OCR and fingerprints |
+| [web/index.html](web/index.html) · [web/workspace.html](web/workspace.html) | Public homepage and procurement application |
+| [web/app.js](web/app.js) · [web/experience.js](web/experience.js) | Workspace actions, maps, case study and interactive calculations |
+| [tests/](tests/) · [CI workflow](.github/workflows/check.yml) | Regression, API integration and browser checks |
+| [examples/](examples/) · [docs/](docs/) | Synthetic inputs, validation worksheet and design notes |
 
 ## Project guide
 
