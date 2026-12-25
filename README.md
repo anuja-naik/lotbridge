@@ -1,85 +1,95 @@
-# LotBridge 4.0
+# LotBridge
 
-[Homepage](https://lotbridge-alpha.vercel.app/) · [Procurement workspace](https://lotbridge-alpha.vercel.app/workspace.html) · [Interactive case](https://lotbridge-alpha.vercel.app/workspace.html#case)
+**Evidence-led industrial by-product exchange**  
+Build to Lead Challenge 2026–27 · Round 2 · Team WattIfWeWin  
+Harsh Takalkar and Anuja Naik · PICT Pune
 
-The homepage runs locally in the browser using the original illustrative order. Workspace calculations run through FastAPI. Use Test before commit to record a simulated revised bound and inspect the exported assays in Activity. The workspace UUID is now transmitted in the X-Workspace header. It grants access to the demo and must stay private. Role entries are navigation shortcuts only.
+[**Open LotBridge**](https://lotbridge-alpha.vercel.app/) · [Play the five-scene case study](https://lotbridge-alpha.vercel.app/workspace.html#case) · [Try the optimizer](https://lotbridge-alpha.vercel.app/workspace.html) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
 
-For an isolated PostgreSQL deployment, set LOTBRIDGE_POSTGRES_URL to a private TLS-enabled connection string before starting the backend. The service creates its spaces table and serializes writes per workspace. Default SQLite records are not migrated automatically. Never use customer documents in this public demo.
+**Would you spend ₹2,000 on a lab test if it could save ₹17,000 on a single order?**
 
-Use Stress lab to combine lot withdrawals, delays and freight changes. Material rescue estimates the margin of each match using manual offers. Activity exports the current synthetic workspace as JSON. Role shortcuts only change the view. The sensitivity calculator assumes two outcomes and excludes inconclusive results. Supplier concentration groups normalized supplier names. Use only synthetic data on this single-instance SQLite demonstration.
+A processor in Chakan needs 10 tonnes of recycled polypropylene. The cheapest offer looks acceptable at a nominal blend of 3.6%. Using the upper bound in one supplier’s report brings it to **4.4%**, above the buyer’s **4% limit**.
 
-[Open the live workspace](https://lotbridge-alpha.vercel.app/) · [Demo guide](docs/DEMO.md)
-
-Try **Compare test outcomes** and move the lot B upper bound to see where the 10 t blend crosses 4%. This preview leaves the order unchanged. Failed assays quarantine stock for the remainder of the demo. Reset starts a fresh case. Imported PDF records retain source metadata and a SHA-256 fingerprint for comparison. This does not authenticate the lab or certify editable fields. Roles, transactions and materials are simulated.
-
-**Evidence-led industrial by-product exchange**
-WattIfWeWin · Harsh Takalkar and Anuja Naik · PICT Pune
+LotBridge helps processors and aggregators decide which lots to combine, whether more evidence is worth requesting and how to recover if a supplier drops out.
 
 ![Illustration of the Chakan receiving plant](web/plant.svg)
 
-A buyer needs ten tonnes of recycled polypropylene. Two suppliers offer the right quantity for ₹1,17,000. The reported blend is 3.6%, just below a 4% limit. Using the upper bound on one supplier’s report brings the blend to 4.4%. Would a ₹2,000 test change the order?
+## Test Before Commit
 
-LotBridge compares the best currently feasible order with both test outcomes. It shows the fee, delay, fallback and evidence behind the choice. The buyer can withdraw a supplier, change the specification, review a replacement plan and follow individual lots through receipt.
+The buyer can order a blend that meets the limit today or wait one day for a test on lot B. LotBridge recalculates the allocation, arrival day and delivered cost for each outcome.
 
-## Start with the map
+| Decision | Allocation | Upper blend | Arrival | Total cost |
+| --- | --- | ---: | ---: | ---: |
+| Buy now | 6 t A + 4 t C | 3.2% | Day 3 | ₹1,36,000 |
+| Test passes | 6 t A + 4 t B | 3.6% | Day 3 | **₹1,19,000** |
+| Test inconclusive | 6 t A + 4 t C | 3.2% | Day 4 | ₹1,38,000 |
+| Test fails | 6 t A + 4 t C | 3.2% | Day 4 | ₹1,38,000 |
 
-Choose **Play case study** for a five-scene walkthrough. Select **Split lots** and switch among Lowest cost, Diversified and Low transport to redraw routes. The map is a schematic by default. Road map offers an optional geographic layer with live routing requests for fictional locations. Quotes remain explicit scenario inputs.
+All tested outcomes include the ₹2,000 fee. An inconclusive result preserves the original bounds. Failure quarantines B. The ₹17,000 saving is conditional on a favorable result in this synthetic example.
 
-Open **Report reader → Scan example** to inspect a PDF next to its extracted fields. Continue to registration, supply commercial terms and confirm the evidence in Lot exchange. The built-in PDF targets the first new lot, K. Reset if K is already occupied. Sample forms and the interview worksheet are in examples.
+### Try it in two minutes
 
-**Stress lab** reruns supply disruptions. **Material rescue** allocates residual tonnes to two alternative buyers. **Impact** separates confirmed reuse from scenario estimates. Enter your own comparison factors for optional environmental calculations.
+1. Open [Test Before Commit](https://lotbridge-alpha.vercel.app/workspace.html#test). For a previously edited order, select **Reset** and reopen **Test before commit**.
+2. Move B’s upper bound from 8% to **7%**. The blend reaches exactly 4% because `(6 × 2 + 4 × 7) ÷ 10 = 4`. Previewing the slider leaves the order unchanged.
+3. Choose **Apply simulated pass**. Watch the selected supply change from A + C to A + B. Check the ₹1,19,000 total.
+4. Open **Stress lab**, withdraw B in the preview and select **Find recovery plan**. The fallback retains the test fee.
+5. Return to **Approval & RFQs**. Approve as quality officer and buyer, issue the mock requests and track a lot through receipt, acceptance and reuse. Export the decision record from **Activity**.
 
-## Run on macOS or Linux
+> No sign-up required. Use synthetic documents only. Suppliers, prices, test results, approvals and shipments are simulated. No purchase or dispatch is sent.
 
-Use Python 3.12. From this directory run
+## Explore the workflow
+
+| Starting point | What to try |
+| --- | --- |
+| [Supplier inventory](https://lotbridge-alpha.vercel.app/workspace.html#supplier) | Inspect the expired report on D and the mismatched lot reference on F. |
+| [Report reader](https://lotbridge-alpha.vercel.app/workspace.html#quality) | Select **Scan example** to extract QC-421 for lot K. Check the fields before registration and review. |
+| [Plan builder](https://lotbridge-alpha.vercel.app/workspace.html#buyer) | Switch to split lots and compare cost, supplier concentration and tonne-kilometres. |
+| [Stress lab](https://lotbridge-alpha.vercel.app/workspace.html#stress) | Combine a delay, supplier withdrawals and freight changes. Try 100 t to expose a supply shortfall. |
+| [Material rescue](https://lotbridge-alpha.vercel.app/workspace.html#rescue) | Follow unallocated stock to two potential buyers and enter commercial terms to estimate margin. |
+| [Operations](https://lotbridge-alpha.vercel.app/workspace.html#operations) | Review the plan, download non-binding RFQs and compare accepted tonnes with confirmed reuse. |
+
+## How the decision engine works
+
+- **Evidence screening** checks lot identity, review status, report age, method, units, availability, transit time and the individual quality cap.
+- **Mixed-integer linear programming** selects whole lots or integer tonnes while enforcing exact demand, minimum orders, budget and the weighted upper blend limit. Delivered cost includes material, fixed freight, handling and accrued test fees.
+- **Strategy comparison** minimizes cost, largest supplier allocation or tonne-kilometres. Supplier grouping uses normalized names.
+- **Sensitivity analysis** uses a buyer-entered probability for a two-outcome calculation. The default example breaks even at 10.53% if the fallback remains available. The calculator excludes inconclusive outcomes and makes no prediction about test success.
+- **Material rescue** reserves the primary allocation before matching remaining tonnes. Only operator-confirmed reuse counts toward reuse totals.
+
+| Layer | Implementation |
+| --- | --- |
+| Interface | HTML, CSS and JavaScript with animated SVG routes |
+| API and optimization | Python 3.12, FastAPI, Pydantic, SciPy MILP |
+| Documents | PDFium, Tesseract OCR and ReportLab |
+| Storage | SQLite by default, optional PostgreSQL |
+| Hosting | Vercel frontend with API requests routed to Render |
+
+## Run locally
 
 ```sh
-python3 -m venv .venv
+git clone https://github.com/anuja-naik/lotbridge.git
+cd lotbridge
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m uvicorn app:app --port 8000 --no-access-log
 ```
 
-Open [localhost:8000](http://localhost:8000). The first visit loads ten synthetic lots automatically. No account, external API, Node build or model download is needed. Use localhost or HTTPS for browser workspace IDs. Start the server from the project root, rather than opening index.html directly.
+Open [localhost:8000](http://localhost:8000). The homepage uses a fixed illustration of the order. The workspace runs the optimizer through FastAPI. For scanned PDFs, install Tesseract with English language data. Docker includes it.
 
-PDF text extraction works with the listed packages. For scanned reports, install Tesseract with English language data (on macOS, brew install tesseract). The Docker image includes it. Use only synthetic training files.
-
-## Quick tour
-
-| Action | Expected observation |
-| --- | --- |
-| Open Overview | A + C at ₹1,36,000 |
-| Explore outcomes | A + B requires B at or below 7% for this allocation |
-| Apply simulated pass | A + B at ₹1,19,000 including the test |
-| Open B and withdraw | A + C at ₹1,38,000 with the test fee retained |
-| Review plan | Quality, then buyer approval, then one mock RFQ per lot |
-| Track shipments | Record receipt, acceptance and reuse separately |
-| Reset and request 100 t | The planner shows a shortage |
-
-Reset replaces only this demo workspace. Each browser profile receives an independent order. A QR opens the sample lot in the receiving browser. It does not transfer a private order.
-
-## Publish your repository
-
-Create an empty GitHub repository, then run these commands from the extracted LotBridge folder. Replace YOUR_USERNAME.
-
-```sh
-git init -b main
-git add .
-git commit -m "Build LotBridge procurement and evidence workflow"
-git remote add origin https://github.com/YOUR_USERNAME/LotBridge.git
-git push -u origin main
-```
-
-## Deploy
-
-Run the Dockerfile as a single web service. A Render blueprint is included. Review any hosting charges before creating the service. Use the HTTPS service URL for the prototype field. GitHub Pages alone cannot run the Python service.
+<details>
+<summary>Docker and database configuration</summary>
 
 ```sh
 docker build -t lotbridge .
 docker run --rm -p 8000:8000 -v lotbridge-data:/data lotbridge
 ```
 
-SQLite uses LOT_DB or a local lotbridge2.db. The Docker image defaults to /data/lotbridge.db. Use a writable persistent volume for retention. Without one, a restart or redeployment may clear demo workspaces. Keep a single instance. Verify the hosted URL in an incognito window before recording.
+SQLite uses `LOT_DB` or a local `lotbridge2.db`. Docker defaults to `/data/lotbridge.db`. Use one SQLite instance and a persistent volume for retention. A redeploy can clear temporary demo data.
+
+For PostgreSQL, set `LOTBRIDGE_POSTGRES_URL` privately to a TLS-enabled connection string. The service creates its workspace table. Existing SQLite records require separate migration.
+
+</details>
 
 ## Verification
 
@@ -95,6 +105,14 @@ python tests/browser.py
 
 GitHub Actions runs these checks on push and pull request. The Node test uses a minimal DOM stub with the real API. The Playwright test uses Chromium.
 
+Run `python benchmark.py` to reproduce the [synthetic solver benchmark](docs/benchmark.json). It measures a single optimization locally. The interactive demo accepts up to 15 lots per workspace.
+
+## Prototype boundaries
+
+The demo covers one synthetic PP regrind stream. Each processor must validate its own compatibility rules and measurement methods. The reader extracts labeled fields from the first page of PDFs up to 4 MB. A SHA-256 fingerprint helps compare source files but cannot establish laboratory authenticity.
+
+Role shortcuts share a browser workspace. Keep its identifier private. Production use requires authenticated roles, operational validation and durable storage. The [pilot plan](docs/RESEARCH.md) describes how to measure decision time, quality errors, delivered cost and actual reuse.
+
 ## Project guide
 
 - [Model and worked example](docs/MODEL.md)
@@ -105,5 +123,3 @@ GitHub Actions runs these checks on push and pull request. The Node test uses a 
 - [Two-minute walkthrough and submission copy](docs/DEMO.md)
 - [Structured evidence import](examples/report.json)
 - [Lucide icon license](docs/LUCIDE-LICENSE)
-
-This is an interactive hackathon prototype. All suppliers, reports, prices and operational events are fictional. Use synthetic data only.
