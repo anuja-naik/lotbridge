@@ -1,7 +1,51 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LotBridge · Procurement</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="studio.css"></head><body>
-<aside id="side"></aside><main id="main">Opening workspace…</main>
-<dialog id="modal"></dialog><div id="notice" role="status"></div>
-<script src="experience.js"></script><script src="app.js"></script></body></html>
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LotBridge | Recycled material procurement</title>
+<meta name="description" content="Compare quality evidence, delivered costs and testing decisions for recycled material lots. Try a simulated procurement order in Pune.">
+<link rel="stylesheet" href="landing.css"></head>
+<body>
+<header><a class="brand" href="/"><i aria-hidden="true"></i>LotBridge</a><nav><a href="#roles">Workspaces</a><a href="#method">How it works</a></nav><a class="cta" href="workspace.html">Open workspace ↗</a></header>
+<main>
+<section class="hero">
+<div><small><b></b> Industrial by-product exchange</small>
+<h1>Which lots are<br>worth <em>buying?</em></h1>
+<p>Compare supplier reports, blend limits and delivered costs. See when one more lab test could change your order.</p>
+<div class="actions"><a class="cta" href="workspace.html">Explore the demo →</a><a href="workspace.html#case">▷ &nbsp;Play case study</a></div>
+</div>
+<article aria-label="Interactive ten-tonne sample">
+<div class="top"><small>Chakan plant · Pune</small><span>10 t · PP regrind</span></div>
+<img src="plant.svg" alt="Illustration of a recycling plant with arriving shipments">
+<div class="switch"><button aria-pressed="true">Buy now</button><button aria-pressed="false">Test passes</button><button aria-pressed="false">Test fails</button></div>
+<div aria-live="polite"><div class="numbers"><div><small>Delivered cost</small><strong id="cost">₹1,36,000</strong></div><div><small>Lots</small><strong id="lots">A + C</strong></div><div><small>Blend</small><strong id="blend">3.2%</strong></div></div>
+<div id="note">Reviewed reports meet the 4% blend limit.</div></div></article>
+</section>
+<section id="roles"><small>Simulated roles · Shared demo order</small><h2>Where do you want to start?</h2>
+<div class="cards">
+<a href="workspace.html#supplier"><i>↗</i><h3>Supplier</h3>Register stock and see which lots need evidence.</a>
+<a href="workspace.html#quality"><i>↗</i><h3>Quality reviewer</h3>Scan a sample report and check its measurements.</a>
+<a href="workspace.html#buyer"><i>↗</i><h3>Buyer</h3>Build a blend and compare the cost of testing.</a>
+<a href="workspace.html#operations"><i>↗</i><h3>Operations</h3>Review approvals and follow shipments through reuse.</a>
+</div></section>
+<section id="method"><small>Test before commit</small><h2>Why the cheapest offer can fail</h2>
+<p>Six tonnes from A and four from B cost ₹1,17,000. Their nominal blend is 3.6%. At B’s reported upper bound, it reaches 4.4% and exceeds the buyer’s limit. Move the slider to see when this order becomes feasible.</p>
+<label for="bound">Lot B upper bound <output id="value">8%</output></label><input id="bound" type="range" min="6" max="8" step=".1" value="8">
+<strong id="result" aria-live="polite">4.4% blend · Above limit</strong>
+<a href="workspace.html#test">Compare test outcomes →</a></section>
+</main><footer>LotBridge · WattIfWeWin · Build to Lead 2026–27<p>All suppliers, reports and orders are fictional. No purchases are sent.</p></footer>
+<script>
+if(/^#lot-[A-J]$/.test(location.hash))location.replace('workspace.html'+location.hash)
+const get=id=>document.getElementById(id)
+const cases=[['₹1,36,000','A + C','3.2%',get('note').textContent],['₹1,19,000','A + B','3.6%','Save ₹17,000 after the ₹2,000 test fee.'],['₹1,38,000','A + C','3.2%','Fallback arrives on day four. The test fee still applies.']]
+const buttons=document.querySelectorAll('button')
+buttons.forEach((button,i)=>button.onclick=()=>{
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+ ;['cost','lots','blend','note'].forEach((id,j)=>get(id).textContent=cases[i][j])
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)get('cost').animate([{transform:'translateY(5px)'},{transform:'translateY(0)'}],250)
+})
+get('bound').oninput=e=>{
+ const b=+e.target.value
+ get('value').textContent=b+'%'
+ get('result').textContent=((12+4*b)/10).toFixed(2)+'% blend · '+(b<=7?'Within limit':'Above limit')
+ get('result').style.color=b<=7?'#126348':'#a13722'
+}
+</script></body></html>

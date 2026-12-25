@@ -17,7 +17,7 @@ from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 from engine import recovery, rescue, stress, seed, solve, Policy, Lot
 
-app = FastAPI(title="LotBridge",version="3.1")
+app = FastAPI(title="LotBridge",version="4.0")
 db = os.getenv("LOT_DB","lotbridge2.db")
 
 @app.exception_handler(ValidationError)
@@ -86,8 +86,13 @@ def transition(s,action,data):
                 require(not lots[k].get("failed"),"Failed lot is quarantined")
                 lots[k]["online"] = not lots[k]["online"]
                 event = "Lot "+k+(" restored" if lots[k]["online"] else " withdrawn")
-        elif action in ("pass","fail","inconclusive"):
+        elif action in ("pass","fail","inconclusive","measured"):
             require(any(t["key"]==k for t in result["tests"]))
+            previous=lots[k]["upper"]
+            if action=="measured":
+                value=data.get("value")
+                require(type(value) in (int,float) and lots[k]["nominal"]<=value<=previous,"Value outside reviewed range")
+                lots[k]["upper"]=value
             s["paid"] += p["fee"]
             s["elapsed"] += p["wait"]
             if action=="pass":
@@ -95,7 +100,11 @@ def transition(s,action,data):
             elif action=="fail":
                 lots[k]["failed"] = True
                 lots[k]["online"] = False
+            s.setdefault("assays",[]).append(dict(key=k,report=lots[k]["report"],outcome=action,
+                before=previous,after=lots[k]["upper"],day=s["elapsed"],fee=p["fee"]))
             event = f"Simulated test {k} · {action} · INR {p['fee']}"
+            if action=="measured":
+                event+=f" · {previous}% to {value}%"
         else:
             raise HTTPException(400,"Unknown action")
     best = solve(s)["plans"]
@@ -104,14 +113,32 @@ def transition(s,action,data):
     s["events"] = s["events"][:80]
     return s
 
-@app.post("/api/{workspace}/{action}")
+@app.post("/api/order/{action}")
+def request_order(action:str,body:dict,request:Request,response:Response):
+    response.headers["Cache-Control"]="private, no-store"
+    try:
+        workspace=UUID(request.headers.get("X-Workspace",""))
+    except ValueError:
+        raise HTTPException(422,"Workspace required")
+    return handle(workspace,action,body)
+
 def handle(workspace:UUID,action:str,body:dict):
     require(isinstance(body.get("data",{}),dict),"Expected form data")
-    with sqlite3.connect(db,timeout=10) as conn:
+    postgres=os.getenv("LOTBRIDGE_POSTGRES_URL")
+    if postgres:
+        import psycopg
+        connection=psycopg.connect(postgres,connect_timeout=5)
+    else:
+        connection=sqlite3.connect(db,timeout=10)
+    from contextlib import closing
+    with closing(connection) as conn, conn:
         conn.execute("CREATE TABLE IF NOT EXISTS spaces(id TEXT PRIMARY KEY, state TEXT)")
         if action not in ("read","preview","scenario","rfq"):
-            conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute("SELECT state FROM spaces WHERE id=?",(workspace.hex,)).fetchone()
+            if postgres:
+                conn.execute("SELECT pg_advisory_xact_lock(%s)",(workspace.int % (2**63),))
+            else:
+                conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT state FROM spaces WHERE id="+("%s" if postgres else "?"),(workspace.hex,)).fetchone()
         state = json.loads(row[0]) if row else seed()
         if action=="scenario":
             return recovery(state,body.get("data",{}))
@@ -125,7 +152,7 @@ def handle(workspace:UUID,action:str,body:dict):
             require(body.get("version")==version,"Workspace changed. Reload the page.")
             state = transition(state,action,body.get("data",{}))
             state["version"] = version+1
-            conn.execute("INSERT OR REPLACE INTO spaces VALUES(?,?)",(workspace.hex,json.dumps(state)))
+            conn.execute("INSERT INTO spaces VALUES(%s,%s) ON CONFLICT(id) DO UPDATE SET state=EXCLUDED.state" if postgres else "INSERT OR REPLACE INTO spaces VALUES(?,?)",(workspace.hex,json.dumps(state)))
     result=solve(state)
     plan=state.get("issued") or next(iter(result["plans"]),None)
     if state.get("issued"): result["plans"][0]=plan
@@ -133,7 +160,7 @@ def handle(workspace:UUID,action:str,body:dict):
 
 @app.get("/health")
 def health():
-    return {"version":"3.1","status":"ok"}
+    return {"version":"4.0","status":"ok"}
 
 @app.get("/case")
 def guided():

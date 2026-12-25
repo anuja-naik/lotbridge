@@ -1,4 +1,10 @@
-# LotBridge 3.1
+# LotBridge 4.0
+
+[Homepage](https://lotbridge-alpha.vercel.app/) · [Procurement workspace](https://lotbridge-alpha.vercel.app/workspace.html) · [Interactive case](https://lotbridge-alpha.vercel.app/workspace.html#case)
+
+The homepage runs locally in the browser using the original illustrative order. Workspace calculations run through FastAPI. Use Test before commit to record a simulated revised bound and inspect the exported assays in Activity. The workspace UUID is now transmitted in the X-Workspace header. It grants access to the demo and must stay private. Role entries are navigation shortcuts only.
+
+For an isolated PostgreSQL deployment, set LOTBRIDGE_POSTGRES_URL to a private TLS-enabled connection string before starting the backend. The service creates its spaces table and serializes writes per workspace. Default SQLite records are not migrated automatically. Never use customer documents in this public demo.
 
 Use Stress lab to combine lot withdrawals, delays and freight changes. Material rescue estimates the margin of each match using manual offers. Activity exports the current synthetic workspace as JSON. Role shortcuts only change the view. The sensitivity calculator assumes two outcomes and excludes inconclusive results. Supplier concentration groups normalized supplier names. Use only synthetic data on this single-instance SQLite demonstration.
 

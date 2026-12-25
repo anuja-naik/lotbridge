@@ -9,6 +9,9 @@ with sync_playwright() as driver:
     page.goto("http://127.0.0.1:8000")
     def click(name):
         page.get_by_role("button",name=name,exact=True).first.click(timeout=7000)
+    click("Test passes")
+    expect(page.locator("#cost")).to_contain_text("1,19,000")
+    page.get_by_role("link",name="Explore the demo").click()
     expect(page.locator(".decision")).to_contain_text("1,36,000")
     click("Play case study")
     expect(page.locator(".scene")).to_contain_text("cheapest offer")
@@ -48,8 +51,13 @@ with sync_playwright() as driver:
     click("Impact")
     expect(page.locator("main")).to_contain_text("6 t")
     page.set_viewport_size({"width":390,"height":844})
+    click("Menu ☰")
     click("Overview")
     expect(page.locator(".decision")).to_be_visible()
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.goto("http://127.0.0.1:8000/")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.get_by_role("link",name="Quality reviewer").click()
+    expect(page.get_by_role("heading",name="Report reader")).to_be_visible()
     assert not errors, errors
     browser.close()

@@ -53,3 +53,19 @@ class Regression(unittest.TestCase):
         app.transition(s,'inconclusive',{'key':'B'})
         self.assertEqual(s['lots']['B']['upper'],8)
         self.assertEqual(optimal(s)['cost'],138000)
+
+    def test_reviewed_result(self):
+        s=seed()
+        app.transition(s,'measured',dict(key='B',value=7))
+        self.assertEqual(optimal(s)['cost'],119000)
+        self.assertEqual(s['assays'][0]['before'],8)
+        self.assertEqual(optimal(s)['upper'],4)
+        with self.assertRaises(HTTPException):
+            app.transition(s,'measured',dict(key='B',value=9))
+
+    def test_workspace_isolation(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app,'db',folder+'/demo.db'):
+            a,b=uuid4(),uuid4()
+            app.handle(a,'pass',dict(version=0,data=dict(key='B')))
+            self.assertEqual(app.handle(a,'read',{})['paid'],2000)
+            self.assertEqual(app.handle(b,'read',{})['paid'],0)

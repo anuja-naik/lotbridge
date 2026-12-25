@@ -69,7 +69,7 @@ function overview(){
   <div class="decision">
     <div class="row"><small>${destinations[policy.mode]}</small>${tag(locked?'Issued':best?'Feasible':'No match',best?'':'warn')}</div>
     <div class="price">${amount(best)}</div>
-    ${best?row("Budget remaining",money(policy.budget-best.cost))+row("Quality headroom",pct(policy.limit-best.upper)+" pts"):""}
+    ${best?row("Budget remaining",money(policy.budget-best.cost))+row("Quality headroom",+(policy.limit-best.upper).toFixed(3)+' percentage points'):""}
     <p>${best?money(Math.round(best.cost/policy.tonnes))+' / t delivered · day '+best.arrival:'Try changing demand or the budget.'}</p>
     ${best?bar(Object.values(best.q))+best.keys.map((k,i)=>`<button class="lotline" onclick="lot('${k}')"><span><i class="dot" style="background:${colors[i%5]}"></i>${state.lots[k].name}</span><b>${best.q[k]} t ›</b></button>`).join('')+
     row('Blend upper bound',pct(best.upper)+' / '+policy.limit+'%'):''}
@@ -111,6 +111,7 @@ function rescueView(){
   const matches=state.rescue
   return `<div class="twin"><small>Second destinations · joint allocation</small><div class="price">${matches.reduce((a,b)=>a+b.qty,0)} t matched</div>
   Primary allocations stay reserved. Each remaining tonne can go to only one processor.
+  ${ribbons(matches)}
   ${matches.map((m,i)=>`<div class="flow reveal" style="--delay:${i*.15}s"><b>Lot ${m.key} · ${state.lots[m.key].upper}%</b><i></i><strong>${m.qty} t</strong><i></i><b>${m.buyer}</b></div>`).join('')}</div>
   <div class="grid">${matches.map(m=>card(`<div class="row">${tag('LB-'+m.key)}${btn('Inspect',`lot('${m.key}')`,'ArrowUpRight','plain')}</div><h2>${m.buyer}</h2><p>${m.reason}</p>
     ${row('Available match',m.qty+' t')}${row('Lot upper / buyer cap',state.lots[m.key].upper+'% / '+m.limit+'%')}${rescueEconomics(m)}`)).join('')}</div>
@@ -140,9 +141,10 @@ async function scanReport(file){
     const data=await response.json()
     if(!response.ok)throw Error(data.detail)
     const v=data.values
+    if(!v.fingerprint)throw Error("Please retry after the report service finishes updating.")
     const next=String.fromCharCode(65+Object.keys(state.lots).length)
     const invalid={linked:v.linked!==next,material:v.material.toLowerCase()!=='pp regrind',method:v.method!=='M1',unit:v.unit!=='mass%',
-      date:v.age===''||v.age<0||v.age>policy.age,report:Object.values(state.lots).some(l=>l.report===v.report),
+      date:v.age===''||v.age<0||v.age>policy.age,report:!(/^[A-Z0-9-]{1,20}$/.test(v.report))||Object.values(state.lots).some(l=>l.report===v.report||l.fingerprint===v.fingerprint),
       nominal:!(Number(v.nominal)>=0),upper:!(+v.upper>=+v.nominal&&+v.upper<=10)}
     const flagged=Object.keys(data.labels).filter(k=>!v[k]||invalid[k])
     draftReport=v
@@ -325,4 +327,29 @@ function rescueEconomics(m){
 function margin(form,q,price){
   const [offer,processing,freight]=Array.from(form.querySelectorAll('input'),x=>+x.value)
   form.querySelector('output').textContent=form.checkValidity()?'Estimated margin after material, processing and freight '+money((offer-processing-price)*q-freight):'Complete all costs'
+}
+
+function ribbons(matches){
+  if(!matches.length)return '<p>No eligible alternate allocations.</p>'
+  const destinations=[...new Set(matches.map(m=>m.buyer))]
+  const sorted=[...matches].sort((a,b)=>a.key.localeCompare(b.key))
+  const total=matches.reduce((sum,m)=>sum+m.qty,0)
+  const height=160+matches.length*20
+  const scale=160/total
+  const offsets={}
+  let right=10
+  for(const buyer of destinations){
+    offsets[buyer]=right
+    right+=matches.filter(m=>m.buyer===buyer).reduce((n,m)=>n+m.qty*scale,0)+20
+  }
+  let left=10
+  return `<svg class="ribbons" viewBox="0 0 600 ${height}" role="img" aria-label="Material flow, ribbon width represents tonnes">${sorted.map(m=>{
+    const width=scale*m.qty,y=left+width/2,z=offsets[m.buyer]+width/2
+    left+=width+16
+    offsets[m.buyer]+=width
+    return `<path d="M95 ${y} C240 ${y} 280 ${z} 425 ${z}" stroke="${destinations.indexOf(m.buyer)?'#67cdb4':'#c9f76f'}" stroke-opacity=".75" stroke-width="${width}"/><text x="4" y="${y+5}">${m.key} · ${m.qty} t</text>`
+  }).join('')}${destinations.map(b=>{
+    const weight=matches.filter(m=>m.buyer===b).reduce((n,m)=>n+m.qty,0)
+    return `<text x="436" y="${offsets[b]-weight*scale/2+5}">${b}</text>`
+  }).join('')}</svg>`
 }

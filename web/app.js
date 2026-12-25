@@ -20,7 +20,7 @@ function toast(text){
   timer=setTimeout(()=>$('notice').textContent='',4400)
 }
 async function api(action,data={}){
-  const r=await fetch('/api/'+key+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await fetch('/api/order/'+action,{method:'POST',signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(75000):undefined,headers:{'X-Workspace':key,'Content-Type':'application/json'},
     body:JSON.stringify({version:state?.version,data})})
   if(!r.ok){
     const e=await r.json().catch(()=>({}))
@@ -47,7 +47,7 @@ async function act(action,data={},dest=page){
       names(before)+' → '+names(best)+' · '+amount(best):'Workspace updated')
   }catch(e){
     if(!state) $('main').innerHTML='<h1>Workspace unavailable</h1><p>Check your connection or allow the server to start.</p>'+btn('Retry',"act('read')")
-    else alert(e.message)
+    else toast(e.message)
   }
   finally{working=false;document.body?.classList.remove('working')}
 }
@@ -62,8 +62,9 @@ function reset(){
 }
 function go(n){
   page=n
+  document.body?.classList.remove('expanded')
   clearTimeout(window.planTimer)
-  $('side').innerHTML='<div class="brand"><span class="mark"><i></i><i></i><i></i></span>LotBridge</div>'+
+  $('side').innerHTML='<a href="/" class="brand"><span class="mark"><i></i><i></i><i></i></span>LotBridge</a><button class="mobileMenu" onclick="menu()">Menu ☰</button>'+
     [0,1,8,2,3,9,10,4,5,6,7].map(j=>(j===0?'<small>Sourcing</small>':j===2?'<small>Decision tools</small>':j===4?'<small>Operations</small>':'')+btn(links[j][0],'go('+j+')',links[j][1],n===j?'on':'')).join('')+
     '<div class="bottom">'+btn('Demo guide','guide()','CircleHelp')+'<p style="padding:10px">WattIfWeWin · Pune<br>Build to Lead 2026–27</p></div>'
   const actions=['<div class="flex">'+btn('Edit order','go(2)','SlidersHorizontal')+btn('Play case study','playCase(0)','Activity','primary')+'</div>',locked?'':btn('Register lot','register()','Plus','primary')]
@@ -77,6 +78,10 @@ function go(n){
   if(n===0) animateMap()
   $('side').querySelector?.('.on')?.scrollIntoView({block:'nearest',inline:'nearest'})
   if(n===2&&!locked) $('policy').oninput=()=>{clearTimeout(window.planTimer);window.planTimer=setTimeout(()=>{if(page===2)preview()},260)}
+}
+function menu(){
+  const open=document.body.classList.toggle('expanded')
+  $('side').querySelector('.mobileMenu').textContent=open?'Close ×':'Menu ☰'
 }
 function guide(){
   modal('Try the 10-tonne order',`<p>Reset for the original case. You can play every role in this private browser workspace.</p>
@@ -196,7 +201,7 @@ function tests(){
       <strong>${amount(b)}</strong><p>${names(b)} ${b?' · '+pct(b.upper)+' · day '+b.arrival:'· review constraints'}</p>
       ${b?costs(b):''}${btn('Apply simulated '+(good?'pass':'failure'),`act('${good?'pass':'fail'}',{key:'${k}'},0)`,'ArrowRight',good?'primary':'')}`)
     }
-    return card(`${assayPanel(t)}${sensitivity(t)}${testGraphic(t)}<div class="row"><h2>Lot ${k} · ${state.lots[k].name}</h2>${tag(money(policy.fee)+' · '+policy.wait+(policy.wait===1?' day':' days'))}</div>
+    return card(`${assayPanel(t)}<details class="sensitivity"><summary>Record a reviewed upper bound</summary><form onsubmit="event.preventDefault();act('measured',{key:'${k}',value:this.elements.bound.valueAsNumber},0)"><label>Updated mass % for lot ${k}<input type="number" name="bound" step="any" min="${state.lots[k].nominal}" max="${state.lots[k].upper}" required></label><p>Simulated refinement within the existing range. Adds ${money(policy.fee)} and ${policy.wait} day(s). A result outside the range requires separate review.</p><button class="primary">Record and replan</button></form></details>${sensitivity(t)}${testGraphic(t)}<div class="row"><h2>Lot ${k} · ${state.lots[k].name}</h2>${tag(money(policy.fee)+' · '+policy.wait+(policy.wait===1?' day':' days'))}</div>
       <p>Without a test · ${names(best)} · ${amount(best)}</p>
       ${a?`<div class="tint"><b>${names(a)} · ${amount(a)} before testing</b>
       <strong>${pct(a.nominal)} nominal → ${pct(a.upper)} upper</strong>
@@ -255,5 +260,10 @@ function historyView(){
 }
 act('read').then(()=>{
   const k=location.hash.match(/^#lot-([A-J])$/)?.[1]
-  if(k&&state)lot(k)
+  if(!state)return
+  if(k)lot(k)
+  const path=location.hash.slice(1)
+  const target={supplier:1,buyer:2,quality:8,operations:4,test:3,stress:9,rescue:10}
+  if(Object.hasOwn(target,path))go(target[path])
+  if(path==='case')playCase(0)
 })

@@ -164,3 +164,22 @@ button.primary:hover{background:#095f4b}
  .flow{flex-wrap:wrap}
  input,select{font-size:16px}
 }
+.brand{color:white;text-decoration:none}
+.boot{margin:15vh auto;max-width:480px;padding:30px;border-radius:18px;background:white}
+.boot progress{accent-color:var(--green);width:100%;margin:18px 0}
+.mobileMenu{display:none}
+.ribbons{display:block;width:100%;height:auto;stroke:none;margin:24px 0}
+.ribbons text{font:600 18px Arial;fill:white}
+.ribbons path{animation:grow .6s ease;transform-origin:left}
+@media(max-width:760px){
+ aside{display:grid;grid-template-columns:1fr auto;overflow:visible}
+ aside>button:not(.mobileMenu){display:none}
+ aside .mobileMenu{display:flex;color:var(--lime)}
+ .expanded aside{max-height:80vh;overflow:auto}
+ .expanded aside>button:not(.mobileMenu){display:flex;grid-column:1/-1}
+ .expanded aside .on{color:var(--ink)}
+ .decision .primary{position:sticky;bottom:10px}
+ .title,.stage,.grid,.card,.fields{max-width:100%}
+ .grid,.fields{grid-template-columns:minmax(0,1fr)}
+ .branch b{font-size:14px}
+}
