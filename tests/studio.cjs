@@ -21,5 +21,10 @@ for(let s of ['Aditya cha plant maal pathavnar nahi','Aditya ka plant maal nahi 
  await run('command('+JSON.stringify(s)+')')
  assert.match(els.feed.children.at(-1).textContent,/1,38,000/)
 }
+for(const role of ['Seller','Quality','Operations','Admin']){
+ await run('login('+JSON.stringify(role)+')')
+ assert.equal(els.network.hidden,role!=='Operations')
+ assert.ok(els.metrics.children.length===4)
+}
 console.log('Studio controller checks passed')
 })()

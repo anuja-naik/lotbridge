@@ -42,3 +42,18 @@ class Studio(unittest.TestCase):
         login('Quality')
         call('review',dict(key='K'))
         assert s['plans'][0]['keys']==['K']
+
+    def test_retest_and_session_isolation(self):
+        c=TestClient(app)
+        def call(role,token=''):
+            return c.post('/api/studio/login',json={'role':role},headers={'X-Demo':token}).json()['token']
+        seller=call('Seller')
+        lot=dict(name='Lab demo',city='Chakan',price=4500,qty=10,days=1,haul=100,age=2,report='QC-3',nominal=2,upper=3)
+        assert c.post('/api/studio/add',headers={'X-Demo':seller},json=dict(data=lot,version=0)).is_success
+        quality=call('Quality',seller)
+        def request(action,token,v):
+            return c.post('/api/studio/'+action,headers={'X-Demo':token},json=dict(data={'key':'K'},version=v))
+        assert request('read',seller,1).status_code==401
+        assert request('retest',quality,1).json()['lots']['K']['retest']
+        assert request('review',quality,2).status_code==409
+        assert 'K' not in request('read',call('Buyer'),0).json()['lots']

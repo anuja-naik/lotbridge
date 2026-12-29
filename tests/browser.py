@@ -10,8 +10,12 @@ with sync_playwright() as driver:
     def click(name):
         page.get_by_role("button",name=name,exact=True).first.click(timeout=7000)
     click("Test passes")
-    expect(page.locator("#cost")).to_contain_text("1,19,000")
-    page.get_by_role("link",name="Explore the demo").click()
+    expect(page.locator("#price")).to_contain_text("1,19,000")
+    page.get_by_role("button",name="Explore the demo").click()
+    page.get_by_role("link",name="Buyer Plan a purchase").click()
+    expect(page.locator("#headline")).to_have_text("Procurement overview",timeout=15000)
+    expect(page.locator("#network")).to_be_hidden()
+    page.goto("http://127.0.0.1:8000/workspace.html")
     expect(page.locator(".decision")).to_contain_text("1,36,000")
     click("Play case study")
     expect(page.locator(".scene")).to_contain_text("cheapest offer")
@@ -57,7 +61,7 @@ with sync_playwright() as driver:
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.goto("http://127.0.0.1:8000/")
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
-    page.get_by_role("link",name="Quality reviewer").click()
+    page.goto("http://127.0.0.1:8000/workspace.html#quality")
     expect(page.get_by_role("heading",name="Report reader")).to_be_visible()
     assert not errors, errors
     browser.close()

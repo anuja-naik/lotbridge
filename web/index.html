@@ -7,40 +7,41 @@
 @keyframes flow{to{stroke-dashoffset:-24}}@keyframes up{from{opacity:0;transform:translateY(22px)}}@keyframes rise{from{opacity:0;transform:translateY(-40px)}}@keyframes ripple{0%{transform:scale(.85);opacity:.85}100%{transform:scale(1.3);opacity:0}}@keyframes draw{from{stroke-dasharray:0 150}to{stroke-dasharray:150 150}}
 @media(max-width:900px){.hero,.case,.steps{grid-template-columns:1fr;gap:30px}.hero{padding:54px 0 15px}.intro h1{font-size:clamp(40px,10vw,80px)}.scene{width:min(100%,590px);margin:auto}.scene svg{width:100%;margin:0}nav>a:not(.logo){display:none}.light{padding:50px 0}nav{height:72px}.ticker{grid-template-columns:1fr 1fr auto}.ticker div:nth-child(3),.ticker div:nth-child(4){grid-row:2}.ticker button{grid-column:3;grid-row:1 / 3}.calc{padding:20px}.calc button{padding:8px 10px;font-size:12px}.steps{margin-top:40px}.intro .cta{padding:13px 16px;gap:10px}.logo{font-size:21px}.intro small{font-size:10px}.scene text{font-size:19px}.scene .tag{font-size:15px}.ticker small{letter-spacing:.6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-</style></head>
-<body><div class=mast><div class=wrap>
-<nav><a class=logo href="/"><svg viewBox="0 0 36 36" fill="none" stroke="#ccff73" stroke-width="5"><path d="M3 29V17L18 8L33 17V29M11 29V21L18 17L25 21V29"/></svg>LotBridge</a><a href="#how">How it works</a><a href="#case">Test Before Commit</a><button class=cta data-open>Open studio ↗</button></nav>
-<main class=hero><div class=intro><small>Industrial by-product exchange</small><h1>One plant’s<br>surplus.<br><em>Another’s supply.</em></h1><p>Find reusable materials, verify quality limits and compare the full cost of getting them to your plant.</p><div class=flex><button class=cta data-open>Explore the demo <span>→</span></button><a class=watch href="https://youtu.be/YWZL3Csw5BY"><i>▶</i>Watch walkthrough</a></div></div>
-<div class=scene>
-<svg viewBox="0 0 620 425" role="img" aria-label="Animated example of two suppliers combining ten tonnes of recycled polypropylene for Chakan">
-<defs>
-<pattern id="grid" width="72" height="36" patternUnits="userSpaceOnUse"><path d="M0 18L36 0L72 18L36 36Z" fill="none" stroke="#89d6c8" stroke-opacity=".16"/></pattern>
-<radialGradient id="fade"><stop offset=".52" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="fog"><rect width="620" height="425" fill="url(#fade)"/></mask>
-<linearGradient id="tank"><stop stop-color="#75afa8"/><stop offset=".33" stop-color="#e4fcdf"/><stop offset="1" stop-color="#4f9289"/></linearGradient>
-<g id="box"><path fill="#deffa0" d="M-22 -18L0 -29L22 -18L0 -7Z"/><path fill="#a7da5e" d="M-22 -18V2L0 13V-7Z"/><path fill="#63994f" d="M22 -18V2L0 13V-7Z"/><path stroke="#365e40" opacity=".6" d="M-16 -13v13m5 -10v13m5 -10v13m12 0v-13m5 10v-13m5 10v-13"/></g>
-<g id="silo"><path fill="url(#tank)" d="M-18 0v-62h36V0a18 9 0 0 1-36 0"/><ellipse cy="-62" rx="18" ry="9" fill="#dbf6e6"/><ellipse cy="-65" rx="7" ry="4" fill="#619891"/><path stroke="#285f55" fill="none" d="M-18 -49q18 16 36 0M-18 -13q18 16 36 0"/></g>
-<g id="dock"><path fill="#062426" d="M-56 0v10L0 38L56 10V0Z"/><path class="base" d="M-56 0L0 -28L56 0L0 28Z"/><use href="#box" x="-15" y="-2"/><use href="#box" x="10" y="-14"/><use href="#box" x="13" y="10"/></g>
-</defs>
-<rect width="620" height="425" fill="url(#grid)" mask="url(#fog)"/>
-<g id="lanes"></g>
-<g class="hub">
-<ellipse class="halo" cx="452" cy="224" rx="123" ry="64" stroke="#a8ffb2" stroke-width="2" fill="none"/>
-<path fill="#082e2b" d="M319 220v17l133 67 133-67v-17Z"/><path fill="#398579" stroke="#affade" d="M319 220l133-67 133 67-133 67Z"/>
-<use href="#silo" x="473" y="186"/><use href="#silo" x="512" y="205"/><use href="#silo" x="548" y="222"/>
-<path fill="#94c6ae" d="M357 184v42l92 46v-42Z"/><path fill="#447e70" d="M449 230v42l62-31v-42Z"/>
-<path fill="#e0f8cf" d="M357 184l62-31 92 46-62 31Z"/><path stroke="#468a81" stroke-width="8" d="M377 184l42-21m-21 32 42-21m-21 32 42-21m-21 32 42-21"/>
-<path stroke="#18564e" stroke-width="15" d="M379 208v29m24-17v29m24-17v29"/><path stroke="#c8ff80" stroke-width="4" d="M465 234v13m10-18v13m10-18v13m10-18v13"/>
-<path stroke="#97d9bb" stroke-dasharray="3 4" d="M452 290v34"/><text x="452" y="348" text-anchor="middle">Chakan plant</text><text x="452" y="371" class="tag" text-anchor="middle">10 T · PP REGRIND</text>
-</g></svg></div></main>
-<div class=ticker><div><small>Simulated order</small><strong id=phase>Buy now</strong></div><div><small>Delivered cost</small><strong id=cost>₹1,36,000</strong></div><div><small>Selected lots</small><strong id=lots>A + C</strong></div><div><small>Arrival</small><strong id=arrival>Day 3</strong></div><button id=pause aria-label="Pause order animation">Ⅱ</button></div>
-<div class=progress id=progress></div></div></div>
+</style><style>
+#journey{height:310svh;background:#192625}
+.stage{height:100svh;position:sticky;top:0;overflow:hidden;isolation:isolate}
+#yard,.veil{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
+.veil{z-index:-1;background:linear-gradient(90deg,#071312fa 0%,#071312df 27%,#0613118a 53%,transparent 74%),linear-gradient(0deg,#0009,transparent 23%,transparent 80%,#06110faa)}
+.stage nav{border-bottom-color:#ffffff38}
+.chapter{position:absolute;left:max(5%,(100% - 1410px)/2);top:48%;transform:translateY(-50%);width:57%;animation:unfold .62s both}
+.chapter h1,.chapter h2{font:600 clamp(54px,min(6.6vw,10svh),106px)/.98 system-ui;letter-spacing:-.072em;margin:24px 0}
+.chapter p{max-width:min(440px,88%);color:#e0e6e1}
+.chapter small{color:var(--lime)}
+.stage .controls{position:absolute;bottom:6%;left:max(5%,(100% - 1410px)/2);flex-wrap:wrap;gap:16px}
+#play{border:1px solid #ffffff60;border-radius:32px;padding:9px 15px;font-size:13px}
+#meter{height:4px;background:var(--lime);position:absolute;bottom:0;width:100%;transform-origin:left}
+.caption{position:absolute;bottom:6%;right:5%;text-align:right}
+.caption a{display:block;font-size:14px;margin-top:4px}
+@keyframes unfold{from{opacity:0;transform:translateY(-36%);filter:blur(7px)}}
+@media(max-width:759px){.stage nav{height:64px}.chapter{width:90%;top:38%}.chapter h1,.chapter h2{font-size:clamp(36px,min(11vw,8svh),66px);margin:14px 0}.chapter p{font-size:15px;max-width:70%}.caption{display:none}.veille{display:none}.veil{background:linear-gradient(180deg,#071211d9,transparent 85%,#0712119c),linear-gradient(90deg,#091a18ef,transparent 95%)}.controls .cta{padding:12px 16px}.chapter small{font-size:10px}}
+@media(max-height:520px){.chapter p,.caption{display:none}.chapter h1,.chapter h2{font-size:9svh;margin:8px 0}.stage nav{height:52px}.stage .controls{bottom:4%}}
+</style></head><body>
+<div id=journey><div class=stage>
+<canvas id=yard aria-hidden=true></canvas><div class=veil></div>
+<div class=wrap><nav><a class=logo href="/"><svg viewBox="0 0 36 36" fill="none" stroke="#ccff73" stroke-width="5"><path d="M3 29V17L18 8L33 17V29M11 29V21L18 17L25 21V29"/></svg>LotBridge</a><a href="#how">How it works</a><a href="#case">Test Before Commit</a><button class=cta data-open>Open studio ↗</button></nav></div>
+<div class=chapter><small>01 / 03 &nbsp; · &nbsp; Industrial by-product exchange</small><h1>One plant’s<br>surplus.<br><em>Another’s supply.</em></h1><p>Source reusable materials, compare delivered costs and check quality before placing an order.</p></div>
+<div class=chapter hidden><small>02 / 03 &nbsp; · &nbsp; Test Before Commit</small><h2>One test.<br><em>₹17,000 at stake.</em></h2><p>In this simulated order, a ₹2,000 test could qualify a cheaper blend. See what happens if it fails, too.</p></div>
+<div class=chapter hidden><small>03 / 03 &nbsp; · &nbsp; Supplier recovery</small><h2>Plans change.<br><em>Keep moving.</em></h2><p>When a supplier drops out, compare the replacement lots, revised price and delivery day.</p></div>
+<div class="controls flex"><button class=cta data-open>Explore the demo →</button><button id=play>Ⅱ Pause</button></div>
+<div class=caption><small>Scroll to follow the delivery ↓</small><a href="https://youtu.be/YWZL3Csw5BY">▷ Watch walkthrough</a></div><div id=meter></div>
+</div></div><script src="freight.js"></script>
 <section class=light><div class=wrap><div id=case class=case><div><small>Test Before Commit</small><h2>Would you spend ₹2,000 to save ₹17,000?</h2><p>Compare the same order under three possible decisions. Both test outcomes include the fee. The saving depends on a passing result.</p></div><div class=calc><div id=options></div><div aria-live=polite><h2 id=price></h2><p id=note></p></div><div class=track><div id=bar></div></div><small>Cost against a ₹1,50,000 budget</small></div></div>
 <div class=steps id=how>
 <div><svg viewBox="0 0 42 42"><path d="M4 19v4m6-10v16m6-23v30m6-24v18m6-22v26m6-18v10m5-7v4"/></svg><h3>Describe your order</h3><p>Speak or type the quantity, budget and delivery deadline for the Chakan plant.</p></div>
 <div><svg viewBox="0 0 42 42"><path d="M23 37H7V4h18l8 8v8m-9-15v9h8M13 17h6m-6 6h5m6 7 4 4 9-10"/><circle cx="30" cy="30" r="10"/></svg><h3>Check the evidence</h3><p>Review quality reports and see which blends meet your impurity limit.</p></div>
 <div><svg viewBox="0 0 42 42"><path d="M6 16V6h10M6 6l30 30M26 36h10V26M6 36l10-10m10-10L36 6M26 6h10v10"/></svg><h3>Recover from a delay</h3><p>Remove an unavailable supplier and compare the replacement plan before accepting it.</p></div>
 </div></div></section>
-<footer class=wrap><a href="overview.html">Project overview ↗</a><a href="https://github.com/anuja-naik/lotbridge">GitHub</a><button class=cta data-open>Choose a role →</button></footer>
+<footer class=wrap><a href="https://youtu.be/YWZL3Csw5BY">Walkthrough ↗</a><a href="overview.html">Project overview ↗</a><a href="https://github.com/anuja-naik/lotbridge">GitHub</a><button class=cta data-open>Choose a role →</button></footer>
 <dialog id=roles><button aria-label="Close" id=closeRoles>×</button><small>Interactive demo</small><h2>Choose your role</h2><p>Use sample data only. Switch roles inside the studio to follow the same order.</p></dialog>
 <script>
 const el=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -49,41 +50,7 @@ el('closeRoles').onclick=()=>el('roles').close()
 for(const [r,l] of Object.entries({Buyer:'Plan a purchase',Seller:'List materials',Quality:'Review reports',Operations:'Track shipments',Admin:'Reset the demo'})){
  const a=document.createElement('a');a.href='studio.html?role='+r;a.innerHTML='<b>'+r+'</b>'+l+' ↗';el('roles').append(a)
 }
-const paths=['M115 70L219 122L261 122L403 193','M85 206L210 269L366 192','M152 334L292 264L370 225']
-el('lanes').innerHTML=paths.map((d,i)=>{
- const [x,y]=[[115,70],[85,206],[152,334]][i]
- return '<g><path class="route" d="'+d+'"/><g class="cargo"><use href="#box" transform="scale(.56)"/></g><use href="#dock" x="'+x+'" y="'+y+'"/><text x="'+x+'" y="'+(y+57)+'" text-anchor="middle">Lot '+ 'ABC'[i]+' · '+(i?4:6)+' t</text><text class="tag" text-anchor="middle" x="'+x+'" y="'+(y+78)+'">'+['CHAKAN','BHOSARI','TALEGAON'][i]+'</text></g>'
-}).join('')
-const lanes=Array.from(el('lanes').children,g=>({g,path:g.firstElementChild,cargo:g.children[1],len:g.firstElementChild.getTotalLength()}))
 const scenes=[['Buy now',136000,'A + C',3,'Current plan'],['Test passes',119000,'A + B',3,'Save ₹17,000'],['Test fails',138000,'A + C',4,'Pay ₹2,000 more']]
-let raf,index=0,elapsed=0,last=0,playing=!reduced.matches
-function paint(i){
- index=i
- const [label,price,lots,day]=scenes[i]
- el('phase').textContent=label;el('lots').textContent=lots;el('arrival').textContent='Day '+day
- el('cost').textContent='₹'+price.toLocaleString('en-IN')
- lanes.forEach(({g},n)=>g.classList.toggle('live',lots.includes('ABC'[n])))
- if(!reduced.matches)for(const e of document.querySelectorAll('.ticker strong'))e.animate([{opacity:.3,transform:'translateY(7px)'},{opacity:1,transform:'none'}],350)
-}
-function frame(t){
- if(!playing)return
- elapsed+=Math.min(t-last,70);last=t
- if(elapsed>=5200){elapsed=0;paint((index+1)%3)}
- el('progress').style.transform='scaleX('+elapsed/5200+')'
- lanes.forEach(({cargo,path,len},n)=>{
- const pt=path.getPointAtLength(len*((elapsed/2600+n*.27)%1))
- cargo.setAttribute('transform','translate('+pt.x+' '+pt.y+')')
- })
- raf=requestAnimationFrame(frame)
-}
-function toggle(on){
- playing=on
- el('pause').textContent=on?'Ⅱ':'▶'
- el('pause').setAttribute('aria-label',(on?'Pause':'Play')+' order animation')
- for(let e of document.querySelectorAll('.route,.halo'))e.style.animationPlayState=on?'running':'paused'
- cancelAnimationFrame(raf);if(on)raf=requestAnimationFrame(frame)
-}
-el('pause').onclick=()=>toggle(!playing)
 function compare(i){
  const [label,value,lots,day,note]=scenes[i]
  Array.from(el('options').children).forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
@@ -94,11 +61,10 @@ function compare(i){
 }
 scenes.forEach(([label],i)=>{
  const button=document.createElement('button');button.textContent=label
- button.onclick=()=>{toggle(false);elapsed=0;paint(i);compare(i);for(const {cargo,path,len} of lanes){const pt=path.getPointAtLength(len*.48);cargo.setAttribute('transform','translate('+pt.x+' '+pt.y+')')}}
+ button.onclick=()=>compare(i)
  el('options').append(button)
 })
-for(const {cargo,path,len} of lanes){const pt=path.getPointAtLength(len*.48);cargo.setAttribute('transform','translate('+pt.x+' '+pt.y+')')}
-paint(0);compare(0);toggle(playing)
+compare(0)
 if(!reduced.matches&&'IntersectionObserver' in window){
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');observer.unobserve(e.target)}}))
  for(const e of document.querySelectorAll('.steps div,.case'))observer.observe(e)

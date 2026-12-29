@@ -1,5 +1,5 @@
-"""Ephemeral, isolated single-process judge sandboxes. No production identities."""
-import os, json, secrets, time, threading, urllib.request
+"""Database-backed isolated judge sandboxes. No production identities."""
+import os, json, secrets, time, urllib.request
 from copy import deepcopy
 from io import BytesIO
 from fastapi import Request, HTTPException, Response
@@ -8,9 +8,46 @@ from engine import seed, solve, rescue, Policy
 from pydantic import BaseModel, ConfigDict
 from typing import Literal
 
-roles={'Buyer':{'policy','toggle','buyer','issue'},'Seller':{'add'},'Quality':{'review','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'reset'}}
-sessions={}
-lock=threading.RLock()
+roles={'Buyer':{'policy','toggle','buyer','issue'},'Seller':{'add'},'Quality':{'review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'reset'}}
+from datetime import datetime, timezone
+from contextlib import closing, contextmanager
+import hashlib
+import sqlite3
+
+@contextmanager
+def session(token, role):
+    pg=os.getenv("LOTBRIDGE_POSTGRES_URL")
+    if pg:
+        import psycopg
+        db=psycopg.connect(pg,connect_timeout=5)
+    else:
+        db=sqlite3.connect(os.getenv("LOT_DB","lotbridge2.db"),timeout=10)
+    def execute(sql,*args):
+        return db.execute(sql.replace("?","%s") if pg else sql,args)
+    with closing(db),db:
+        if not pg: execute("BEGIN IMMEDIATE")
+        execute("CREATE TABLE IF NOT EXISTS studio_sessions(id TEXT PRIMARY KEY,expires BIGINT,payload TEXT)")
+        now=int(time.time())
+        key=hashlib.sha256(token.encode()).hexdigest()
+        execute("DELETE FROM studio_sessions WHERE expires<=?",now)
+        row=execute("SELECT payload FROM studio_sessions WHERE id=?"+(" FOR UPDATE" if pg else ""),key).fetchone()
+        if row:
+            item=json.loads(row[0])
+        elif role:
+            if execute("SELECT COUNT(*) FROM studio_sessions").fetchone()[0]>=100:
+                raise HTTPException(429,"Demo is busy")
+            item=dict(state=fresh(),expires=now+7200)
+        else:
+            raise HTTPException(401,"Demo expired. Choose a role again.")
+        if role:
+            if row:execute("DELETE FROM studio_sessions WHERE id=?",key)
+            token=secrets.token_urlsafe(32)
+            key=hashlib.sha256(token.encode()).hexdigest()
+            item['role']=role
+        yield token,item
+        if role or row[0]!=json.dumps(item):
+            execute("INSERT INTO studio_sessions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload",key,item['expires'],json.dumps(item))
+
 
 class Intent(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -49,30 +86,18 @@ def install(app,transition,pdf):
     def run(action:str,body:dict,request:Request,response:Response):
         response.headers['Cache-Control']='no-store'
         token=request.headers.get('X-Demo','')
-        now=time.monotonic()
-        with lock:
-            for k in list(sessions):
-                if sessions[k]['expires']<now: del sessions[k]
-            if action=='login':
-                role=body.get('role')
-                if str(role) not in roles:raise HTTPException(400,'Choose a demo role')
-                if token in sessions:
-                    item=sessions.pop(token)
-                    item['role']=role
-                else:
-                    if len(sessions)>=100:raise HTTPException(429,'Demo is busy')
-                    item=dict(role=role,state=fresh(),expires=now+7200)
-                token=secrets.token_urlsafe(32)
-                sessions[token]=item
-            if token not in sessions:raise HTTPException(401,'Demo expired. Choose a role again.')
-            item=sessions[token]
+        role=body.get('role') if action=='login' else None
+        if action=='login' and (not isinstance(role,str) or role not in roles):
+            raise HTTPException(400,'Choose a demo role')
         if action=='interpret':
+            with session(token,None):pass
             return interpret(str(body.get('text',''))[:1200])
-        with lock:
-            if token not in sessions:raise HTTPException(401,'Session changed')
+        with session(token,role) as (token,item):
             role=item['role']
             s=deepcopy(item['state'])
             data=body.get('data',{})
+            if not isinstance(data,dict) or not isinstance(data.get('key',''),str):
+                raise HTTPException(422,'Check the order details')
             if action=='rfq':return pdf(s,data.get('key'))
             if action not in ('login','read'):
                 if action not in roles[role]:raise HTTPException(403,'Switch to the authorized demo role')
@@ -81,7 +106,17 @@ def install(app,transition,pdf):
                     raise HTTPException(409,'Already unavailable')
                 if action=='policy':data=Policy(**data).model_dump()
                 version=s['version']
-                s=fresh() if action=='reset' else transition(s,action,data)
+                if action=='retest':
+                    lot=s['lots'].get(data.get('key'))
+                    if not lot or lot['reviewed'] or s.get('issued'):
+                        raise HTTPException(409,'Select a pending report before issue')
+                    lot['retest']=True
+                    s['events'].insert(0,dict(time=datetime.now(timezone.utc).isoformat(),event='Retest requested for '+lot['report']))
+                    s['events']=s['events'][:80]
+                else:
+                    if action=='review' and s['lots'].get(data.get('key'),{}).get('retest'):
+                        raise HTTPException(409,'Provide a new listing with replacement evidence')
+                    s=fresh() if action=='reset' else transition(s,action,data)
                 s['version']=version+1
                 if s['events']:s['events'][0]['role']=role
             result=solve(s)
