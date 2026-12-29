@@ -1,8 +1,9 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
 const els={}
-function item(){return {value:'',style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},close(){},showModal(){}}}
-const ctx={URLSearchParams,document:{getElementById:id=>els[id]??=item(),createElement:item},window:{addEventListener(){}},sessionStorage:{},requestAnimationFrame:f=>f(),ResizeObserver:class{observe(){}},fetch:(url,options)=>fetch((process.env.BASE||'http://127.0.0.1:8000')+url,options)}
+function item(){return {setAttribute(){},classList:{toggle(){},contains(){return false}},value:'',style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},close(){},showModal(){}}}
+const ctx={matchMedia:()=>({matches:false}),URLSearchParams,document:{getElementById:id=>els[id]??=item(),createElement:item},window:{addEventListener(){}},sessionStorage:{},requestAnimationFrame:f=>f(),ResizeObserver:class{observe(){}},fetch:(url,options)=>fetch((process.env.BASE||'http://127.0.0.1:8000')+url,options)}
 const run=s=>vm.runInNewContext(s,ctx)
+run(fs.readFileSync('web/mill.js','utf8'))
 run(fs.readFileSync('web/studio-v5.js','utf8'))
 ;(async()=>{
 await run("login('Buyer')")
@@ -25,6 +26,10 @@ for(const role of ['Seller','Quality','Operations','Admin']){
  await run('login('+JSON.stringify(role)+')')
  assert.equal(els.network.hidden,role!=='Operations')
  assert.ok(els.metrics.children.length===4)
+ assert.equal(els.stations.children.length,5)
+ assert.match(els.world.innerHTML,/LotBridge/)
+ await els.stations.children[2].onclick()
+ assert.equal(els.callout.children[0].textContent,"Test Before Commit")
 }
 console.log('Studio controller checks passed')
 })()

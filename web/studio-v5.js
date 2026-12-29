@@ -181,6 +181,7 @@ function render(){
  let target={Quoted:'Dispatched',Dispatched:'Received',Received:'Accepted',Accepted:'Reused'}[status]
  if(target&&r==='Operations')btn(el,target,()=>change('advance',{key,target}))
  }
+ if(typeof updateFloor==='function')updateFloor(state)
  if(r==='Operations')draw()
 }
 async function login(role){await change('login',{role});pending='';say(({Buyer:'Your current order: '+summary(state)+'. Ask about pricing, quality or a supplier change.',Seller:'Attach a material photograph or quality report to create a listing.',Quality:'Check pending reports in Marketplace or simulate a lab result.',Operations:'Track each shipment after the buyer issues mock RFQs.',Admin:'Review the order history or reset this demonstration.'})[role]);panel(false)}
