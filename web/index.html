@@ -1,20 +1,106 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LotBridge — Industrial material exchange</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LotBridge — Industrial by-product exchange</title>
+<meta name="description" content="Compare industrial material lots, see what a lab test could save and recover from supplier changes.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f7f1;color:#102f29;font:16px/1.55 system-ui,sans-serif}a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}nav,main,footer{max-width:1480px;margin:auto;padding:0 5%}nav,footer,.line,.actions{display:flex;align-items:center;gap:24px}nav{height:88px;border-bottom:1px solid #dae1d7;font-size:14px;font-weight:550}b{font-weight:700}.logo{display:flex;align-items:center;font-size:25px;font-weight:800;letter-spacing:-1.3px;gap:9px;margin-right:auto}.logo i{width:33px;height:33px;background:linear-gradient(135deg,#085648 44%,transparent 45% 53%,#7fbd4b 54%);border-radius:10px}button,.cta{border:none;background:#0c483d;color:white;border-radius:12px;padding:14px 21px;font-weight:600;transition:.25s}button:hover,.cta:hover{background:#096557;transform:translateY(-3px)}nav button{padding:10px 17px}.hero{display:grid;grid-template-columns:46% 54%;align-items:center;gap:0;padding:clamp(46px,7vw,104px) 0;animation:rise .7s both}small{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:#367164}h1,h2,h3,p{margin:0}h1{font-size:clamp(45px,5.5vw,84px);letter-spacing:-.069em;line-height:1.02;margin:23px 0}em{font:italic 1.04em Georgia,serif;color:#08725b}p{color:#526761;max-width:465px;font-size:clamp(16px,1.35vw,20px)}.actions{margin-top:30px;flex-wrap:wrap;font-size:15px}.actions a{border-bottom:1px solid}.art{position:relative;isolation:isolate;background:radial-gradient(ellipse at 52% 55%,#215f50,#0a382f 65%,#082d27);color:white;overflow:hidden;border-radius:30px;aspect-ratio:1.32;box-shadow:0 26px 58px -32px #02271c82}.art:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#d2ffd32b 1px,transparent 1px);background-size:18px 18px;z-index:-1}.art img{width:110%;position:absolute;left:-5%;top:16%;animation:float 6s ease-in-out infinite}.line{justify-content:space-between;padding:5%}.art small{color:#cbfcb3}.dot{display:inline-block;background:#c3f982;width:8px;height:8px;border-radius:50%;animation:ping 2s infinite;margin-right:7px}.ticket{position:absolute;bottom:5%;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;background:#ffffff14;backdrop-filter:blur(12px);border:1px solid #ffffff29;border-radius:16px;padding:3% 4%;font-size:clamp(13px,1.4vw,19px)}.ticket strong{font-size:1.4em;color:#d0ff97}.ticket small{display:block;font-size:10px;letter-spacing:1px}.steps{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid #d5ddd4;padding:36px 0;gap:36px}.steps p,footer{font-size:15px}h3{letter-spacing:-.7px;font-size:22px;margin:8px 0}.case{padding:64px 0;display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}h2{font-size:clamp(28px,3vw,44px);letter-spacing:-.05em;line-height:1.15;margin:12px 0 18px}.calc{background:white;border-radius:20px;padding:28px}.calc button{margin:8px 4px 12px 0;padding:10px 14px;font-size:14px}.calc button[aria-pressed=false]{background:#edf2eb;color:#28463b}footer{padding-block:28px;border-top:1px solid #d5ddd4;flex-wrap:wrap}footer a:first-child{margin-right:auto}dialog{border:0;border-radius:24px;width:min(460px,94%);padding:27px;color:inherit;animation:rise .35s}dialog::backdrop{background:#05271fd6;backdrop-filter:blur(7px)}dialog a{display:flex;justify-content:space-between;border:1px solid #dce5da;padding:14px;border-radius:13px;margin-top:10px}dialog a:hover{background:#e9f7dc}dialog p,dialog a{font-size:14px}dialog button{float:right;padding:4px 11px}@keyframes rise{from{transform:translateY(16px);opacity:0}}@keyframes float{50%{transform:translateY(-3%)}}@keyframes ping{to{box-shadow:0 0 0 10px transparent}from{box-shadow:0 0 0 0 #ccff9d85}}@media(max-width:850px){.hero,.case,.steps{grid-template-columns:1fr;gap:30px}nav>a:not(.logo){display:none}nav{height:70px;gap:8px}.logo{font-size:21px}h1{font-size:clamp(44px,10vw,72px)}.actions{gap:14px}.art small{font-size:9px}.steps{gap:20px}.case{padding:32px 0}.calc{padding:16px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-</style></head><body>
-<nav><a class=logo href="/"><i></i>LotBridge</a><a href="#how">How it works</a><a href="#case">Test Before Commit</a><button onclick="roles.showModal()">Open studio ↗</button></nav>
-<main><div class=hero><div><small>Industrial by-product exchange</small><h1>Give surplus<br>material a<br><em>second life.</em></h1><p>Find compatible industrial lots, check quality reports and compare delivered costs before you commit.</p><div class=actions><button onclick="roles.showModal()">Explore the demo &nbsp; →</button><a href="https://youtu.be/YWZL3Csw5BY">▷ Watch walkthrough</a></div></div>
-<div class=art><div class=line><small><i class=dot></i>Pune network</small><small>Demo order &nbsp; / &nbsp; 01</small></div><img src="plant.svg" alt="Illustrated plants connected by material routes"><div class=ticket><div><small>Chakan · 10 tonnes</small>Recycled polypropylene</div><div><small>Delivered</small><strong id=total>₹1,36,000</strong></div></div></div></div>
-<div class=steps id=how><div><small>01 / Source</small><h3>Describe your order</h3><p>Speak or type the quantity, budget and delivery deadline for your plant.</p></div><div><small>02 / Verify</small><h3>Check the evidence</h3><p>Review report values and see which combinations meet your impurity limit.</p></div><div><small>03 / Adapt</small><h3>Recover from a delay</h3><p>Exclude a supplier and compare the replacement plan before applying it.</p></div></div>
-<div class=case id=case><div><small>Test Before Commit</small><h2>Is a ₹2,000 lab test worth it?</h2><p>Compare three outcomes for the same synthetic order. Both test outcomes include the fee.</p></div><div class=calc><small>10 t · 4% impurity limit</small><div id=options></div><div aria-live=polite id=result></div></div></div></main>
-<footer><a href="overview.html">Project overview ↗</a><a href="https://github.com/anuja-naik/lotbridge">GitHub</a><button onclick="roles.showModal()">Choose a role →</button></footer>
-<dialog id=roles><button aria-label="Close" onclick="roles.close()">×</button><small>Interactive demo</small><h2>Choose your role</h2><p>Use sample data only. Switch roles inside the studio to follow the same order.</p></dialog>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:#061f20;color:#f7fbf6;--lime:#ccff73;--edge:#ffffff24}a,button{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{border:0;background:none;padding:0}button,a{transition:color .2s,background .2s,transform .2s}a:hover{color:#95dc60}button:focus-visible,a:focus-visible{outline:3px solid #45cdb6;outline-offset:4px}.wrap{width:min(90%,1410px);margin:auto}.flex,nav,.logo,footer{display:flex;align-items:center;gap:24px}nav{height:86px;border-bottom:1px solid var(--edge);font-size:14px;font-weight:550}.logo{font-size:24px;letter-spacing:-1.3px;font-weight:760;margin-right:auto;gap:10px}.logo svg{width:35px}.cta{background:var(--lime);color:#102e24;border-radius:50px;display:inline-flex;align-items:center;gap:22px;padding:15px 24px;font-weight:670;font-size:15px}.cta:hover{background:#ecffc4;color:#082421;transform:translateY(-3px)}nav .cta{padding:10px 19px;font-size:14px}.hero{display:grid;grid-template-columns:44% 56%;align-items:center;min-height:clamp(540px,43vw,750px);padding:4vw 0}.mast{background:radial-gradient(ellipse at 79% 46%,#165751 0%,transparent 47%),linear-gradient(120deg,#041a1d,#092d2b);overflow:hidden}.intro{z-index:1;animation:up .75s both}small,.mono{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1.4px;text-transform:uppercase}.intro small{color:var(--lime);display:flex;align-items:center;gap:12px}.intro small:before{content:'';width:32px;height:1px;background:currentColor}h1,h2,h3,p{margin:0}h1{font-size:clamp(50px,5.7vw,94px);line-height:1.02;letter-spacing:-.068em;margin:24px 0;font-weight:625}em{font:italic .94em/1 Georgia,serif;letter-spacing:-.055em;color:var(--lime)}p{color:#bcd0c9;font-size:clamp(16px,1.3vw,20px);max-width:440px}.intro .flex{margin-top:32px;font-size:14px;flex-wrap:wrap;gap:18px}.watch{display:flex;gap:9px;align-items:center}.watch i{display:grid;place-items:center;border:1px solid #afcdc4;border-radius:50%;width:32px;height:32px;font:13px system-ui}.scene{animation:up .9s both;position:relative}.scene svg{display:block;width:108%;margin-left:-3%;overflow:visible}.scene text{font-family:system-ui,sans-serif;fill:#edfdf5;font-size:14px;font-weight:600}.scene .tag{font:12px monospace;letter-spacing:1px;fill:#a2cbc1}.route{fill:none;stroke:#57918b;stroke-width:2;stroke-dasharray:5 7;opacity:.46;transition:.5s}.live .route{stroke:var(--lime);opacity:1;animation:flow 1.1s linear infinite}.cargo{opacity:0}.live .cargo{opacity:1}.base{fill:#1b514e;stroke:#61998b}.live .base{fill:#357660;stroke:var(--lime)}.live .tag{fill:var(--lime)}.hub{animation:rise 1s both}.halo{transform-box:fill-box;transform-origin:center;animation:ripple 3s infinite}.ticker{border-top:1px solid var(--edge);display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr auto;align-items:center;padding:24px 0 32px;gap:16px}.ticker small{color:#97bdb4;font-size:10px;display:block}.ticker strong{display:block;margin-top:4px;font-size:clamp(18px,1.7vw,28px);font-weight:550;letter-spacing:-.6px}.ticker #cost{color:var(--lime)}.ticker button{width:42px;height:42px;border:1px solid #ffffff54;border-radius:50%}.ticker button:hover{background:#ffffff22}.progress{height:3px;background:var(--lime);transform-origin:left;transform:scaleX(0)}.light{background:#f5f6ef;color:#112f2b;padding:86px 0}.light small{color:#277460}.light p,dialog p{color:#4d6961;font-size:16px}.case{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%}h2{font-size:clamp(35px,3.8vw,60px);line-height:1.08;letter-spacing:-.055em;margin:15px 0 18px}.calc{background:white;box-shadow:0 16px 40px #0937280c;padding:30px;border-radius:24px;border:1px solid #dde7da}.calc button{padding:10px 14px;border-radius:30px;font-size:14px;font-weight:600;background:#eff3ee;margin:3px}.calc button[aria-pressed=true]{background:#0d493c;color:white}.track{height:9px;border-radius:6px;background:#edf0eb;overflow:hidden;margin:22px 0}.track div{height:100%;background:#11846c;transition:width .7s}.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #cddbd2;margin-top:70px;padding-top:42px;gap:44px}h3{font-size:22px;letter-spacing:-.7px;margin:10px 0}.steps svg{display:block;width:44px;height:44px;stroke:#0a6856;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.steps div:hover svg{animation:draw 1.3s ease both}.show{animation:up .65s both}footer{padding:32px 0;flex-wrap:wrap;font-size:14px}footer a:first-child{margin-right:auto}dialog{border:none;border-radius:24px;width:min(470px,94%);padding:28px;color:#103c34;background:#f8faf5}dialog[open]{animation:up .3s both}dialog::backdrop{background:#021816d9;backdrop-filter:blur(9px)}dialog a{display:flex;justify-content:space-between;border:1px solid #d8e2d6;padding:14px 16px;border-radius:13px;margin-top:10px;font-size:14px}dialog a:hover{background:#ddf9c5;color:#103b2c;transform:translateX(3px)}dialog button{float:right;font-size:24px}dialog h2{font-size:34px}
+@keyframes flow{to{stroke-dashoffset:-24}}@keyframes up{from{opacity:0;transform:translateY(22px)}}@keyframes rise{from{opacity:0;transform:translateY(-40px)}}@keyframes ripple{0%{transform:scale(.85);opacity:.85}100%{transform:scale(1.3);opacity:0}}@keyframes draw{from{stroke-dasharray:0 150}to{stroke-dasharray:150 150}}
+@media(max-width:900px){.hero,.case,.steps{grid-template-columns:1fr;gap:30px}.hero{padding:54px 0 15px}.intro h1{font-size:clamp(40px,10vw,80px)}.scene{width:min(100%,590px);margin:auto}.scene svg{width:100%;margin:0}nav>a:not(.logo){display:none}.light{padding:50px 0}nav{height:72px}.ticker{grid-template-columns:1fr 1fr auto}.ticker div:nth-child(3),.ticker div:nth-child(4){grid-row:2}.ticker button{grid-column:3;grid-row:1 / 3}.calc{padding:20px}.calc button{padding:8px 10px;font-size:12px}.steps{margin-top:40px}.intro .cta{padding:13px 16px;gap:10px}.logo{font-size:21px}.intro small{font-size:10px}.scene text{font-size:19px}.scene .tag{font-size:15px}.ticker small{letter-spacing:.6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style></head>
+<body><div class=mast><div class=wrap>
+<nav><a class=logo href="/"><svg viewBox="0 0 36 36" fill="none" stroke="#ccff73" stroke-width="5"><path d="M3 29V17L18 8L33 17V29M11 29V21L18 17L25 21V29"/></svg>LotBridge</a><a href="#how">How it works</a><a href="#case">Test Before Commit</a><button class=cta data-open>Open studio ↗</button></nav>
+<main class=hero><div class=intro><small>Industrial by-product exchange</small><h1>One plant’s<br>surplus.<br><em>Another’s supply.</em></h1><p>Find reusable materials, verify quality limits and compare the full cost of getting them to your plant.</p><div class=flex><button class=cta data-open>Explore the demo <span>→</span></button><a class=watch href="https://youtu.be/YWZL3Csw5BY"><i>▶</i>Watch walkthrough</a></div></div>
+<div class=scene>
+<svg viewBox="0 0 620 425" role="img" aria-label="Animated example of two suppliers combining ten tonnes of recycled polypropylene for Chakan">
+<defs>
+<pattern id="grid" width="72" height="36" patternUnits="userSpaceOnUse"><path d="M0 18L36 0L72 18L36 36Z" fill="none" stroke="#89d6c8" stroke-opacity=".16"/></pattern>
+<radialGradient id="fade"><stop offset=".52" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="fog"><rect width="620" height="425" fill="url(#fade)"/></mask>
+<linearGradient id="tank"><stop stop-color="#75afa8"/><stop offset=".33" stop-color="#e4fcdf"/><stop offset="1" stop-color="#4f9289"/></linearGradient>
+<g id="box"><path fill="#deffa0" d="M-22 -18L0 -29L22 -18L0 -7Z"/><path fill="#a7da5e" d="M-22 -18V2L0 13V-7Z"/><path fill="#63994f" d="M22 -18V2L0 13V-7Z"/><path stroke="#365e40" opacity=".6" d="M-16 -13v13m5 -10v13m5 -10v13m12 0v-13m5 10v-13m5 10v-13"/></g>
+<g id="silo"><path fill="url(#tank)" d="M-18 0v-62h36V0a18 9 0 0 1-36 0"/><ellipse cy="-62" rx="18" ry="9" fill="#dbf6e6"/><ellipse cy="-65" rx="7" ry="4" fill="#619891"/><path stroke="#285f55" fill="none" d="M-18 -49q18 16 36 0M-18 -13q18 16 36 0"/></g>
+<g id="dock"><path fill="#062426" d="M-56 0v10L0 38L56 10V0Z"/><path class="base" d="M-56 0L0 -28L56 0L0 28Z"/><use href="#box" x="-15" y="-2"/><use href="#box" x="10" y="-14"/><use href="#box" x="13" y="10"/></g>
+</defs>
+<rect width="620" height="425" fill="url(#grid)" mask="url(#fog)"/>
+<g id="lanes"></g>
+<g class="hub">
+<ellipse class="halo" cx="452" cy="224" rx="123" ry="64" stroke="#a8ffb2" stroke-width="2" fill="none"/>
+<path fill="#082e2b" d="M319 220v17l133 67 133-67v-17Z"/><path fill="#398579" stroke="#affade" d="M319 220l133-67 133 67-133 67Z"/>
+<use href="#silo" x="473" y="186"/><use href="#silo" x="512" y="205"/><use href="#silo" x="548" y="222"/>
+<path fill="#94c6ae" d="M357 184v42l92 46v-42Z"/><path fill="#447e70" d="M449 230v42l62-31v-42Z"/>
+<path fill="#e0f8cf" d="M357 184l62-31 92 46-62 31Z"/><path stroke="#468a81" stroke-width="8" d="M377 184l42-21m-21 32 42-21m-21 32 42-21m-21 32 42-21"/>
+<path stroke="#18564e" stroke-width="15" d="M379 208v29m24-17v29m24-17v29"/><path stroke="#c8ff80" stroke-width="4" d="M465 234v13m10-18v13m10-18v13m10-18v13"/>
+<path stroke="#97d9bb" stroke-dasharray="3 4" d="M452 290v34"/><text x="452" y="348" text-anchor="middle">Chakan plant</text><text x="452" y="371" class="tag" text-anchor="middle">10 T · PP REGRIND</text>
+</g></svg></div></main>
+<div class=ticker><div><small>Simulated order</small><strong id=phase>Buy now</strong></div><div><small>Delivered cost</small><strong id=cost>₹1,36,000</strong></div><div><small>Selected lots</small><strong id=lots>A + C</strong></div><div><small>Arrival</small><strong id=arrival>Day 3</strong></div><button id=pause aria-label="Pause order animation">Ⅱ</button></div>
+<div class=progress id=progress></div></div></div>
+<section class=light><div class=wrap><div id=case class=case><div><small>Test Before Commit</small><h2>Would you spend ₹2,000 to save ₹17,000?</h2><p>Compare the same order under three possible decisions. Both test outcomes include the fee. The saving depends on a passing result.</p></div><div class=calc><div id=options></div><div aria-live=polite><h2 id=price></h2><p id=note></p></div><div class=track><div id=bar></div></div><small>Cost against a ₹1,50,000 budget</small></div></div>
+<div class=steps id=how>
+<div><svg viewBox="0 0 42 42"><path d="M4 19v4m6-10v16m6-23v30m6-24v18m6-22v26m6-18v10m5-7v4"/></svg><h3>Describe your order</h3><p>Speak or type the quantity, budget and delivery deadline for the Chakan plant.</p></div>
+<div><svg viewBox="0 0 42 42"><path d="M23 37H7V4h18l8 8v8m-9-15v9h8M13 17h6m-6 6h5m6 7 4 4 9-10"/><circle cx="30" cy="30" r="10"/></svg><h3>Check the evidence</h3><p>Review quality reports and see which blends meet your impurity limit.</p></div>
+<div><svg viewBox="0 0 42 42"><path d="M6 16V6h10M6 6l30 30M26 36h10V26M6 36l10-10m10-10L36 6M26 6h10v10"/></svg><h3>Recover from a delay</h3><p>Remove an unavailable supplier and compare the replacement plan before accepting it.</p></div>
+</div></div></section>
+<footer class=wrap><a href="overview.html">Project overview ↗</a><a href="https://github.com/anuja-naik/lotbridge">GitHub</a><button class=cta data-open>Choose a role →</button></footer>
+<dialog id=roles><button aria-label="Close" id=closeRoles>×</button><small>Interactive demo</small><h2>Choose your role</h2><p>Use sample data only. Switch roles inside the studio to follow the same order.</p></dialog>
 <script>
+const el=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+for(const button of document.querySelectorAll('[data-open]'))button.onclick=()=>el('roles').showModal()
+el('closeRoles').onclick=()=>el('roles').close()
 for(const [r,l] of Object.entries({Buyer:'Plan a purchase',Seller:'List materials',Quality:'Review reports',Operations:'Track shipments',Admin:'Reset the demo'})){
- const a=document.createElement('a');a.href='studio.html?role='+r;a.innerHTML='<b>'+r+'</b>'+l+' ↗';roles.append(a)
+ const a=document.createElement('a');a.href='studio.html?role='+r;a.innerHTML='<b>'+r+'</b>'+l+' ↗';el('roles').append(a)
 }
-for(const [title,value,note] of [['Buy now','₹1,36,000','A + C · Day 3 · Current plan'],['Test passes','₹1,19,000','A + B · Day 3 · Save ₹17,000'],['Test fails','₹1,38,000','A + C · Day 4 · Pay ₹2,000 more']]){
- const b=document.createElement('button');b.textContent=title;options.append(b);b.onclick=()=>{for(const el of options.children)el.setAttribute('aria-pressed',el===b);total.textContent=value;result.innerHTML='<h2>'+value+'</h2><p>'+note+'</p>';result.animate([{opacity:0},{opacity:1}],350)}
+const paths=['M115 70L219 122L261 122L403 193','M85 206L210 269L366 192','M152 334L292 264L370 225']
+el('lanes').innerHTML=paths.map((d,i)=>{
+ const [x,y]=[[115,70],[85,206],[152,334]][i]
+ return '<g><path class="route" d="'+d+'"/><g class="cargo"><use href="#box" transform="scale(.56)"/></g><use href="#dock" x="'+x+'" y="'+y+'"/><text x="'+x+'" y="'+(y+57)+'" text-anchor="middle">Lot '+ 'ABC'[i]+' · '+(i?4:6)+' t</text><text class="tag" text-anchor="middle" x="'+x+'" y="'+(y+78)+'">'+['CHAKAN','BHOSARI','TALEGAON'][i]+'</text></g>'
+}).join('')
+const lanes=Array.from(el('lanes').children,g=>({g,path:g.firstElementChild,cargo:g.children[1],len:g.firstElementChild.getTotalLength()}))
+const scenes=[['Buy now',136000,'A + C',3,'Current plan'],['Test passes',119000,'A + B',3,'Save ₹17,000'],['Test fails',138000,'A + C',4,'Pay ₹2,000 more']]
+let raf,index=0,elapsed=0,last=0,playing=!reduced.matches
+function paint(i){
+ index=i
+ const [label,price,lots,day]=scenes[i]
+ el('phase').textContent=label;el('lots').textContent=lots;el('arrival').textContent='Day '+day
+ el('cost').textContent='₹'+price.toLocaleString('en-IN')
+ lanes.forEach(({g},n)=>g.classList.toggle('live',lots.includes('ABC'[n])))
+ if(!reduced.matches)for(const e of document.querySelectorAll('.ticker strong'))e.animate([{opacity:.3,transform:'translateY(7px)'},{opacity:1,transform:'none'}],350)
 }
-options.firstChild.click()
+function frame(t){
+ if(!playing)return
+ elapsed+=Math.min(t-last,70);last=t
+ if(elapsed>=5200){elapsed=0;paint((index+1)%3)}
+ el('progress').style.transform='scaleX('+elapsed/5200+')'
+ lanes.forEach(({cargo,path,len},n)=>{
+ const pt=path.getPointAtLength(len*((elapsed/2600+n*.27)%1))
+ cargo.setAttribute('transform','translate('+pt.x+' '+pt.y+')')
+ })
+ raf=requestAnimationFrame(frame)
+}
+function toggle(on){
+ playing=on
+ el('pause').textContent=on?'Ⅱ':'▶'
+ el('pause').setAttribute('aria-label',(on?'Pause':'Play')+' order animation')
+ for(let e of document.querySelectorAll('.route,.halo'))e.style.animationPlayState=on?'running':'paused'
+ cancelAnimationFrame(raf);if(on)raf=requestAnimationFrame(frame)
+}
+el('pause').onclick=()=>toggle(!playing)
+function compare(i){
+ const [label,value,lots,day,note]=scenes[i]
+ Array.from(el('options').children).forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
+ el('price').textContent='₹'+value.toLocaleString('en-IN')
+ el('note').textContent=lots+' · Day '+day+' · '+note
+ el('bar').style.width=value/1500+'%'
+ if(!reduced.matches)el('price').animate([{opacity:.2,transform:'translateX(-10px)'},{opacity:1,transform:'none'}],320)
+}
+scenes.forEach(([label],i)=>{
+ const button=document.createElement('button');button.textContent=label
+ button.onclick=()=>{toggle(false);elapsed=0;paint(i);compare(i);for(const {cargo,path,len} of lanes){const pt=path.getPointAtLength(len*.48);cargo.setAttribute('transform','translate('+pt.x+' '+pt.y+')')}}
+ el('options').append(button)
+})
+for(const {cargo,path,len} of lanes){const pt=path.getPointAtLength(len*.48);cargo.setAttribute('transform','translate('+pt.x+' '+pt.y+')')}
+paint(0);compare(0);toggle(playing)
+if(!reduced.matches&&'IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');observer.unobserve(e.target)}}))
+ for(const e of document.querySelectorAll('.steps div,.case'))observer.observe(e)
+}
 </script></body></html>
