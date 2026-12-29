@@ -64,3 +64,17 @@ header .overview{display:none}header{gap:5px}header button{padding:7px}
 #launch{padding:11px 15px;font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.rig,.thinking .rig,#assistant,.bubble,.gallery #content>.row{animation:none;transition:none}}
+#currentPlan{font-size:13px;font-weight:650;color:var(--ink);padding-inline:6px}
+#feed{position:relative}
+#feed .profile{margin-right:0;animation:enter .33s ease-out}
+#feed .profile .row{display:inline-flex;width:50%;vertical-align:top;padding:7px 5px}
+#feed .profile .row small{font-size:12px;letter-spacing:0}
+#feed .profile .pair{animation:unload .6s ease-out}
+@keyframes unload{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(max-width:600px),(max-height:780px){
+#feed .profile .pair>*{height:90px}
+#feed .profile .row{font-size:12px}
+#feed .profile .row small{font-size:11px}
+#currentPlan{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#feed .profile,#feed .profile .pair{animation:none}}

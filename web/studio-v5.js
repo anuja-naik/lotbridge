@@ -11,10 +11,15 @@ async function guard(fn){
  if(e.message.includes('expired')){$('modal').close();$('login').showModal()}}
  finally{busy=false;$('assistant').classList.toggle('thinking',false);$('signal').textContent='Chakan · PP supply desk';$('status').textContent='Demo only · PP regrind · Chakan · No real orders'}
 }
+function scrollReply(){
+ const last=feed.lastElementChild
+ if(last&&last.classList.contains('profile'))feed.scrollTop=last.offsetTop-10
+ else feed.scrollTop=feed.scrollHeight
+}
 function say(text,user=false){
  if(!user)panel()
  let d=document.createElement('div');d.className=user?'mine':'bubble';d.textContent=text;feed.append(d)
- requestAnimationFrame(()=>feed.scrollTop=feed.scrollHeight)
+ requestAnimationFrame(scrollReply)
  if(voice&&!user&&window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=$('lang').value;speechSynthesis.speak(u)}
  return d
 }
@@ -35,7 +40,10 @@ async function change(action,data={},preview=false){
  btn(d,'Discard',()=>d.remove());return
  }
  if(action==='select'||action==='reset'||token&&action==='login'&&!s.events.length&&!s.version&&state?.version)draft=null
- state=s;token=s.token;sessionStorage.demo=token
+ if(action==='login'&&s.version===0&&state?.version){feed.replaceChildren();photos={};sessionStorage.removeItem('photos');report={};photo=''}
+ state=s;token=s.token;
+ $('currentPlan').textContent='Current plan · '+summary(s)
+ sessionStorage.demo=token
  if(action==='reset'||(action==='login'&&!v&&state.version===0&&Object.keys(state.lots).length===10&&!state.events.length&&Object.keys(photos).length)){photos={};sessionStorage.removeItem('photos');feed.replaceChildren();report={};photo=''}
  $('modal').close();$('login').close();render()
  if(!['login','read','reset','select'].includes(action))say((state.events[0]?.event||'Ready')+'\n'+summary(state))
@@ -82,7 +90,7 @@ function panel(open=true){
  if(document.body)document.body.classList.toggle('asking',open)
  if(document.querySelector)for(const item of document.querySelectorAll('header,article'))item.inert=open
  if(!open){rec?.stop();window.speechSynthesis?.cancel()}
- else requestAnimationFrame(()=>feed.scrollTop=feed.scrollHeight)
+ else requestAnimationFrame(scrollReply)
 }
 $('launch').onclick=()=>{panel($('assistant').hidden);if(!$('assistant').hidden)$('input').focus()}
 $('veil').onclick=()=>panel(false)
@@ -177,7 +185,7 @@ function render(){
  action('Manage demo',adminTools);action('Inventory',market);action('Requirements',()=>editor(a));action('Reset demo',resetDemo)
  action('Check service',async()=>{let r=await api('read');say('API connected · revision '+r.version)})
  title(main,'Role permissions')
- for(let [name,scope] of Object.entries({Buyer:'Requirements, allocation and mock RFQs',Seller:'Register stock and evidence',Quality:'Review evidence and approve quality',Operations:'Advance simulated shipments',Admin:'Audit and reset this sandbox'}))row(main,name,scope)
+ for(let [name,scope] of Object.entries({Buyer:'Requirements, allocation and mock RFQs',Seller:'Register stock and evidence',Quality:'Review evidence and approve quality',Operations:'Advance simulated shipments',Admin:'Manage lots, set requirements, review activity and reset the demo'}))row(main,name,scope)
  title(aside,'Recent activity');audit(aside)
  title(d,'Sandbox access');row(d,'Open role switching','Demo accounts share a single simulated order. Use sample information only.')
  }
@@ -206,7 +214,7 @@ async function login(role){
  try{await change('login',{role});$('error').textContent=''}
  finally{for(const button of $('choices').children)button.disabled=false}
  if(document.body)window.scrollTo(0,0)
- pending='';say(({Buyer:'Your current order: '+summary(state)+'. Ask about pricing, quality or a supplier change.',Seller:'Attach a material photograph or quality report to create a listing.',Quality:'Check pending reports in Marketplace or simulate a lab result.',Operations:'Track each shipment after the buyer issues mock RFQs.',Admin:'Review the order history or reset this demonstration.'})[role]);panel(false)}
+ pending='';say(({Buyer:'Ask about pricing, quality or a supplier change. Try “Tell me about Aditya Plant”.',Seller:'Attach a material photograph or quality report to create a listing.',Quality:'Check pending reports in Marketplace or simulate a lab result.',Operations:'Track each shipment after the buyer issues mock RFQs.',Admin:'Review the order history or reset this demonstration.'})[role]);panel(false)}
 for(let [r,label] of Object.entries({Buyer:'Plan a purchase',Seller:'Publish PP lots',Quality:'Review evidence',Operations:'Track shipments',Admin:'Manage demo'}))btn($('choices'),r+'   /   '+label,()=>login(r))
 $('cancelRole').onclick=()=>$('login').close()
 $('role').onclick=()=>{$('error').textContent=busy?'Finishing the previous action…':'';$('login').showModal()}
@@ -231,7 +239,7 @@ function assist(x){
  if(/map|location|where|नकाशा/.test(x)){panel(false);return showMap()}
  if(/approv|rfq|shipment|track|dispatch/.test(x)){
  say(state.issued?'Mock quotes issued. Open Operations for shipment updates.':state.approvals.length===0?'Quality review is next.':state.approvals.length===1?'Buyer approval is next.':'The buyer can issue mock RFQs now.')
- return $('detail').scrollIntoView({behavior:'smooth'})
+ return btn(feed.lastElementChild,'Open process step',()=>{panel(false);stage(state.issued?3:state.approvals.length+1)})
  }
  if(/cheaper|save|saving|bach|बचा|सस्ता|स्वस्त|कमी कर/.test(x)&&state.tests.length)return test()
  if(/budget|बजेट|बजट/.test(x)&&!/what|current|how/.test(x))return askFor('budget','What total budget in rupees should I use? Your current cap is '+money(a.budget)+'.')

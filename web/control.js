@@ -30,6 +30,7 @@ function supplierAnswer(x){
  if(!hits.length)return false
  for(const [k,l] of hits.slice(0,3)){
  const d=say(l.name+'  /  Supplier profile')
+ d.className='bubble profile'
  supplierInfo(d,k)
  btn(d,'Inspect lot '+k,()=>inspectLot(k))
  if(state.tests.some(t=>t.key===k))btn(d,'Compare test',()=>test(k))
