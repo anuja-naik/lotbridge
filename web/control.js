@@ -52,14 +52,14 @@ function pickButton(el,k){
  if(state.issued){note(el,'RFQs issued · selection locked');return}
  const yes=picks().includes(k)
  btn(el,yes?'Remove pick '+k:'Select lot '+k,()=>{
- draft=yes?picks().filter(id=>id!==k):[...picks(),k]
- updateFloor(state)
- selection()
+ const keys=yes?picks().filter(id=>id!==k):[...picks(),k]
+ $('modal').close()
+ return runPlan({keys})
  }).className='go'
 }
 function selection(){
  const el=popup('Your lot selection')
- note(el,'Pick one or more required lots. LotBridge fills the remaining quantity. Your current plan stays in place until you apply a preview.')
+ note(el,'Pick one or more required lots. LotBridge fills the remaining quantity. Your current plan stays in place until you update the plan.')
  const group=document.createElement('div');group.className='pickGrid';el.append(group)
  for(const [k,l] of Object.entries(state.lots)){
  const yes=picks().includes(k)
@@ -75,33 +75,7 @@ function selection(){
  btn(el,'Clear picks',()=>{draft=[];updateFloor(state);selection()})
  btn(el,'Discard draft',()=>{draft=null;updateFloor(state);$('modal').close()})
  if(!manage())return btn(el,'Continue as Buyer',async()=>{await login('Buyer');selection()})
- const result=document.createElement('div')
- btn(el,'Preview allocation',async()=>{
- result.replaceChildren();note(result,'Checking quantity, quality and cost…')
- const keys=[...picks()],v=state.version
- const trial=await api('select',{data:{keys},preview:true})
- result.replaceChildren()
- const p=plan(trial)
- if(!p){
- title(result,'No feasible allocation')
- if(!issues.length){
- const blocked=trial.blocked[0]
- note(result,blocked?'Closest blocked blend '+blocked.keys.join(' + ')+' · '+blocked.upper.toFixed(2)+'% vs '+state.policy.limit+'% limit · '+money(blocked.cost)+' vs '+money(state.policy.budget)+' budget.':'No compatible combination for '+state.policy.tonnes+' t. Check minimum quantities, splitting and budget.')
- }else note(result,'Resolve the lot checks above or remove the affected picks.')
- if(keys.includes('B')&&state.tests.some(t=>t.key==='B'))btn(result,'Test B first',()=>{$('modal').close();test('B')})
- btn(result,'Edit requirements',()=>editor(state.policy))
- }else{
- title(result,summary(trial))
- for(const k of p.keys)row(result,trial.lots[k].name,p.q[k]+' t')
- note(result,'Applying clears earlier approvals and keeps these picks mandatory.')
- btn(result,'Apply allocation',async()=>{
- if(v!==state.version)throw Error('Preview expired. Please retry.')
- await change('select',{keys})
- }).className='go'
- }
- result.scrollIntoView?.({block:'nearest'})
- }).className='go'
- el.append(result)
+ btn(el,'Update plan',()=>{$('modal').close();return runPlan({keys:[...picks()]})}).className='go'
 }
 function stage(i){
  const el=popup(['Procurement plan','Quality approval','Buyer approval','Mock RFQs'][i])

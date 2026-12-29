@@ -91,7 +91,7 @@ function updateFloor(s){
  $('pick').hidden=!!s.issued
  $('pick').textContent='Select lots'+(picks().length?' · '+picks().join(' + '):'')
  $('pick').onclick=()=>guard(selection)
- $('down').onclick=()=>scrollTo('actions')
+ $('down').hidden=true
  $('stations').replaceChildren()
  function select(i){
  currentStation=i;camera()

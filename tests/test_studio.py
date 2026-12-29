@@ -84,3 +84,35 @@ class Studio(unittest.TestCase):
         act('reset',{})
         self.assertFalse(s.get('required'))
         self.assertEqual(s['plans'][0]['cost'],136000)
+
+    def test_automated_plan_guards(self):
+        c=TestClient(app)
+        def login(role):
+            s=c.post('/api/studio/login',json={'role':role}).json()
+            return {'X-Demo':s['token']}
+        h=login('Buyer')
+        def act(kind,v,data={},**more):
+            return c.post('/api/studio/'+kind,headers=h,json=dict(version=v,data=data,**more))
+        self.assertEqual(act('plan',0,{'keys':['J']},preview=True).json()['plans'][0]['cost'],141400)
+        self.assertTrue(act('plan',0,{'keys':['B']}).json()['blocked_change'])
+        self.assertEqual(act('read',0).json()['version'],0)
+        self.assertEqual(act('plan',0,{'policy':{'budget':-20}}).status_code,422)
+        self.assertEqual(act('plan',0,{'keys':['X']}).status_code,422)
+        self.assertEqual(act('plan',0,{'keys':['J'],'offline':['J']}).status_code,422)
+        result=act('plan',0,{'keys':['J'],'offline':['A'],'policy':{'days':4}}).json()
+        self.assertEqual(result['plans'][0]['keys'],['C','J'])
+        self.assertFalse(result['lots']['A']['online'])
+        self.assertEqual(act('undo',0).status_code,409)
+        restored=act('undo',1).json()
+        self.assertTrue(restored['lots']['A']['online'])
+        self.assertEqual(restored['plans'][0]['cost'],136000)
+        self.assertEqual(act('undo',2).status_code,409)
+        h=login('Seller')
+        self.assertEqual(act('plan',0,{'keys':['J']}).status_code,403)
+        h=login('Quality')
+        self.assertTrue(act('quality',0).is_success)
+        h={'X-Demo':c.post('/api/studio/login',headers=h,json={'role':'Buyer'}).json()['token']}
+        self.assertEqual(act('plan',1,{'keys':['J']}).status_code,409)
+        self.assertTrue(act('buyer',1).is_success)
+        self.assertTrue(act('issue',2).is_success)
+        self.assertEqual(act('plan',3,{'keys':['J'],'replace':True}).status_code,409)

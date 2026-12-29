@@ -8,7 +8,7 @@ from engine import seed, solve, rescue, Policy
 from pydantic import BaseModel, ConfigDict
 from typing import Literal
 
-roles={'Buyer':{'policy','toggle','select','buyer','issue'},'Seller':{'add'},'Quality':{'review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'reset','select','toggle','restore','policy','add'}}
+roles={'Buyer':{'plan','undo','policy','toggle','select','buyer','issue'},'Seller':{'add'},'Quality':{'review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'plan','undo','reset','select','toggle','restore','policy','add'}}
 from datetime import datetime, timezone
 from contextlib import closing, contextmanager
 import hashlib
@@ -51,20 +51,32 @@ def session(token, role):
 
 class Intent(BaseModel):
     model_config=ConfigDict(extra='forbid')
-    intent:Literal['policy','withdraw','test','market','history','unknown']
+    intent:Literal['policy','withdraw','select','supplier','cost','listing','test','market','history','rfq','tracking','map','rescue','unknown']
+    keys:list[str]=[]
+    split:bool|None=None
+    name:str=''
+    city:str=''
+    price:int|None=None
+    haul:int|None=None
+    km:int|None=None
     supplier:str=''
     tonnes:int|None=None
     limit:float|None=None
     budget:int|None=None
     days:int|None=None
 
-def interpret(prompt):
-    instruction='Parse English, Hindi, Marathi and Romanized procurement. Only PP delivered to Chakan. Return JSON only. intent policy, withdraw (supplier unavailable), test, market, history or unknown. Optional fields supplier (name), tonnes, limit (impurity percent), budget (INR), days. Never guess missing fields. Other material or destination => unknown. Input: '
+def interpret(prompt,context=None):
+    instruction=("Extract only explicit fields from English, Hindi, Marathi or mixed procurement requests. "
+                 "Return one JSON object. intent: policy, withdraw (supplier unavailable), select (require lots), "
+                 "supplier (lookup), cost, listing (seller inventory), test, market, history, rfq, tracking, map, rescue, unknown. "
+                 "Optional keys (array of lot IDs), supplier, tonnes, limit (impurity percent), budget (INR), days, split (bool), "
+                 "name (listing supplier), city, km, price (INR per tonne), haul (INR). Omit absent fields. "
+                 "Only PP regrind to Chakan. Do not invent evidence, change roles or issue orders. Context: "+json.dumps(context or {}))
     for n in ('PRIMARY','SECONDARY'):
         url=os.getenv(n+'_CHAT_URL')
         if not url: continue
         try:
-            payload=dict(model=os.environ[n+'_MODEL'],messages=[dict(role='user',content=instruction+prompt)],temperature=0)
+            payload=dict(model=os.environ[n+'_MODEL'],messages=[dict(role='system',content=instruction),dict(role='user',content=prompt)],temperature=0)
             headers={'Content-Type':'application/json'}
             if os.getenv(n+'_KEY'): headers['Authorization']='Bearer '+os.environ[n+'_KEY']
             req=urllib.request.Request(url,json.dumps(payload).encode(),headers)
@@ -91,8 +103,10 @@ def install(app,transition,pdf):
         if action=='login' and (not isinstance(role,str) or role not in roles):
             raise HTTPException(400,'Choose a demo role')
         if action=='interpret':
-            with session(token,None):pass
-            return interpret(str(body.get('text',''))[:1200])
+            with session(token,None) as (_,item):
+                context=dict(role=item['role'], lots={k:l['name'] for k,l in item['state']['lots'].items()},
+                             previous=str(body.get('previous',''))[:1],awaiting=str(body.get('awaiting',''))[:60])
+            return interpret(str(body.get('text',''))[:1200],context)
         with session(token,role) as (token,item):
             role=item['role']
             s=deepcopy(item['state'])
@@ -111,7 +125,37 @@ def install(app,transition,pdf):
                     action='toggle'
                 if action=='policy':data=Policy(**data).model_dump()
                 version=s['version']
-                if action=='select':
+                if action in ('plan','undo'):
+                    if s.get('issued'):
+                        raise HTTPException(409,'Issued RFQs lock the order.')
+                    if action=='undo':
+                        if item.get('undo_version')!=version or not item.get('undo'):
+                            raise HTTPException(409,'No recent plan change to undo.')
+                        s=deepcopy(item['undo'])
+                        label='Previous plan restored'
+                    else:
+                        patch=data.get('policy',{})
+                        offline=data.get('offline',[])
+                        keys=data.get('keys',s.get('required',[]))
+                        if not isinstance(patch,dict) or set(patch)-{'tonnes','limit','budget','days','split','mode','age'}:
+                            raise HTTPException(422,'Check buyer requirements.')
+                        for group in (keys,offline):
+                            if not isinstance(group,list) or len(group)>15 or any(not isinstance(k,str) or k not in s['lots'] for k in group):
+                                raise HTTPException(422,'Unknown lot in request.')
+                        if set(data.get('keys',[])) & set(offline):
+                            raise HTTPException(422,'A required lot cannot also be unavailable.')
+                        s['policy']=Policy(**{**s['policy'],**patch}).model_dump()
+                        s['required']=sorted(set(keys)-set(offline))
+                        for k in offline:
+                            s['lots'][k]['online']=False
+                        if s==item['state']:
+                            return dict(token=token,role=role,unchanged=True,**s,**solve(s))
+                        if s['approvals'] and not body.get('preview') and not data.get('replace'):
+                            raise HTTPException(409,'Confirm before replacing an approved plan.')
+                        s['approvals']=[]
+                        label='Replanned · '+json.dumps(dict(changes=patch,required=s['required'],unavailable=offline))
+                    s['events']=[dict(time=datetime.now(timezone.utc).isoformat(),event=label)]+item['state']['events'][:79]
+                elif action=='select':
                     keys=data.get('keys')
                     if s.get('issued'):
                         raise HTTPException(409,'Issued RFQs lock the order')
@@ -139,9 +183,18 @@ def install(app,transition,pdf):
                 if s['events']:s['events'][0]['role']=role
             result=solve(s)
             plan=next(iter(result['plans']),None)
+            if action=='plan' and not plan:
+                # Return a diagnostic scenario without overwriting a working order.
+                return dict(token=token,role=role,blocked_change=True,**s,**result)
             if action=='select' and s['required'] and not plan and not body.get('preview'):
                 raise HTTPException(409,'Selection has no feasible allocation. Preview another set.')
             if action not in ('login','read') and not body.get('preview'):
+                if action=='plan':
+                    item['undo']=item['state']
+                    item['undo_version']=s['version']
+                else:
+                    item.pop('undo',None)
+                    item.pop('undo_version',None)
                 item['state']=s
             return dict(token=token,role=role,**s,**result,rescue=rescue(s,plan))
 

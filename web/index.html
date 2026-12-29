@@ -47,7 +47,7 @@
 const el=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)')
 for(const button of document.querySelectorAll('[data-open]'))button.onclick=()=>el('roles').showModal()
 el('closeRoles').onclick=()=>el('roles').close()
-for(const [r,l] of Object.entries({Buyer:'Plan a purchase',Seller:'List materials',Quality:'Review reports',Operations:'Track shipments',Admin:'Reset the demo'})){
+for(const [r,l] of Object.entries({Buyer:'Plan a purchase',Seller:'List materials',Quality:'Review reports',Operations:'Track shipments',Admin:'Manage the demo'})){
  const a=document.createElement('a');a.href='studio.html?role='+r;a.innerHTML='<b>'+r+'</b>'+l+' ↗';el('roles').append(a)
 }
 const scenes=[['Buy now',136000,'A + C',3,'Current plan'],['Test passes',119000,'A + B',3,'Save ₹17,000'],['Test fails',138000,'A + C',4,'Pay ₹2,000 more']]

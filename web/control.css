@@ -78,3 +78,16 @@ header .overview{display:none}header{gap:5px}header button{padding:7px}
 #currentPlan{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#feed .profile,#feed .profile .pair{animation:none}}
+main #launch{position:sticky;top:8px;z-index:35;display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;margin:0 auto 12px;box-shadow:0 8px 22px #001a1922;background:var(--card);border:1px solid #49b18c80;border-radius:18px;color:var(--ink);bottom:auto;right:auto}
+#launch input{flex:1;min-width:0;background:var(--soft);color:var(--ink);border:none;padding:12px 15px}
+#launch strong{letter-spacing:-.5px}
+#request::placeholder,#input::placeholder{color:var(--mut);opacity:.95}
+#notice:not(:empty){padding:8px 10px;background:var(--soft);border-radius:10px;margin-bottom:10px}
+#floor{height:clamp(560px,calc(100svh - 223px),970px)}
+#feed:empty:before{content:"Describe the task in one message. I’ll use this order’s details and ask for anything missing."}
+#feed:empty{display:grid;align-content:center;text-align:center;padding:10%;font-size:clamp(18px,3vw,27px);line-height:1.35;letter-spacing:-.7px}
+@media(max-width:1000px){#floor{height:auto}#launch strong{display:none}}
+@media(max-width:700px){main #launch{flex-wrap:wrap;gap:6px;padding:8px}#launch input{flex-basis:100%;font-size:16px}#launch button{flex:1;padding:7px}#launch strong{display:none}}
+#notice{white-space:pre-line;font-size:14px}
+#notice button{margin-left:10px}
+#launch input{background:var(--soft)}

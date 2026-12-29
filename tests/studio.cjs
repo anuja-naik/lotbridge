@@ -1,8 +1,9 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
 const els={}
 function item(){return {setAttribute(){},classList:{toggle(){},contains(){return false}},value:'',style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},close(){},showModal(){}}}
-const ctx={matchMedia:()=>({matches:false}),URLSearchParams,document:{getElementById:id=>els[id]??=item(),createElement:item},window:{addEventListener(){}},sessionStorage:{},requestAnimationFrame:f=>f(),ResizeObserver:class{observe(){}},fetch:(url,options)=>fetch((process.env.BASE||'http://127.0.0.1:8000')+url,options)}
+const ctx={File:require('node:buffer').File,matchMedia:()=>({matches:false}),URLSearchParams,document:{getElementById:id=>els[id]??=item(),createElement:item},window:{addEventListener(){}},sessionStorage:{},requestAnimationFrame:f=>f(),ResizeObserver:class{observe(){}},fetch:(url,options)=>fetch((process.env.BASE||'http://127.0.0.1:8000')+url,options)}
 const run=s=>vm.runInNewContext(s,ctx)
+run(fs.readFileSync('web/workflow.js','utf8'))
 run(fs.readFileSync('web/control.js','utf8'))
 run(fs.readFileSync('web/mill.js','utf8'))
 run(fs.readFileSync('web/studio-v5.js','utf8'))
@@ -18,21 +19,39 @@ for(const [i,title] of ['Material intake','Test Before Commit','Blend quality','
  await els.world.onclick({target:{closest:()=>({getAttribute:()=>station})}})
  assert.equal(els.callout.children[0].textContent,title)
 }
+const ask=async text=>{
+ await run('command('+JSON.stringify(text)+')')
+ return els.feed.children.at(-1).textContent
+}
+assert.match(await ask('What is my total cost?'),/Freight/)
+assert.match(await ask('test'),/Test Before Commit/)
+assert.match(await ask('I need plastic'),/How many/)
+assert.match(await ask('10'),/Already matches/)
+assert.match(await ask('include lot J and deliver in 4 days'),/1,41,400/)
+assert.equal(run('state.policy.days'),4)
+assert.match(await ask('undo'),/1,36,000/)
+assert.match(await ask('select lot B'),/unchanged/)
+assert.match(await ask('what if lot A is unavailable'),/Scenario/)
+assert.equal(run("state.lots.A.online"),true)
 for(let s of ['10 tonnes, 4%, ₹140000, 4 days','मला १० टन ४% ४ दिवस १४०००० बजेट','10 tonne 1.4 lakh 4 days']){
- await run('command('+JSON.stringify(s)+')')
- assert.match(els.feed.children.at(-1).textContent,/Preview/)
+ assert.match(await ask(s),/Plan updated|Already matches/)
 }
-for(let [s,re] of [['What is my total cost?',/Freight/],['test',/Test Before Commit/],['I need plastic',/How many/],['12',/Preview/],['supplier unavailable',/Which plant/],['Aditya',/Preview/]]){
- await run('command('+JSON.stringify(s)+')')
- assert.match(els.feed.children.at(-1).textContent,re)
-}
+assert.match(await ask('supplier unavailable'),/Which plant/)
+assert.match(await ask('Aditya'),/excluded/)
+await ask('undo')
 await run("login('Quality')")
 await run("change('pass',{key:'B'})")
 await run("login('Buyer')")
 for(let s of ['Aditya cha plant maal pathavnar nahi','Aditya ka plant maal nahi bhej raha','आदित्य माल पाठवणार नाही','Aditya unavailable']){
- await run('command('+JSON.stringify(s)+')')
- assert.match(els.feed.children.at(-1).textContent,/1,38,000/)
+ assert.match(await ask(s),/1,38,000/)
+ await ask('undo')
 }
+assert.match(await ask('prepare RFQ'),/Draft RFQ/)
+await run("login('Seller')")
+assert.match(await ask('List 5 tonnes from River Plastics in Pune, price 9000, haul 1500, 20 km, 2 days'),/lab PDF/)
+assert.match(await ask('sample report'),/registered for quality review/)
+assert.equal(run("state.lots.K.name"),'River Plastics')
+assert.equal(run("state.lots.K.reviewed"),false)
 for(const role of ['Seller','Quality','Operations','Admin']){
  await run('login('+JSON.stringify(role)+')')
  assert.equal(els.network.hidden,role!=='Operations')
