@@ -1,6 +1,6 @@
 # LotBridge Studio • judge sandbox
 
-Serve the existing FastAPI app with one worker and open /studio.html. Deploy the branch to both frontend and backend together. Vercel rewrites point at the existing Render backend, so a frontend preview alone cannot run the studio. The classic workspace stays separate.
+Serve the existing FastAPI app with one worker and open / and select Open studio. Deploy the branch to both frontend and backend together. Vercel rewrites point at the existing Render backend, so a frontend preview alone cannot run the studio. The classic workspace stays separate.
 
 ## Rehearsal
 
@@ -12,7 +12,7 @@ Serve the existing FastAPI app with one worker and open /studio.html. Deploy the
 
 ## Cost and limits
 
-No paid API is enabled. With no model configured, commands use a limited rule parser with English, Hindi, Marathi and Romanized patterns. Responses are English. Microphone input depends on browser speech recognition and may use the browser vendor's servers. Use synthetic data only. Typed input remains available. Restrict the demo to Chakan PP and verify every parsed field before applying. No real transactions. Text and CSV attachments are treated as a short command. PDF and report scans use the existing English labeled format. The map uses Leaflet and OpenStreetMap with fictional approximate sites. A network connection is required for tiles.
+No paid API is enabled. With no model configured, commands use a limited rule parser with English, Hindi, Marathi and Romanized patterns. Responses are English. Microphone input depends on browser speech recognition and may use the browser vendor's servers. Use synthetic data only. Typed input remains available. Restrict the demo to Chakan PP and verify every parsed field before applying. No real transactions. Text and CSV attachments are treated as a short command. PDF and report scans use the existing English labeled format. The map plots coordinates directly and layers OpenStreetMap tiles underneath with fictional approximate sites. A network connection is required for tiles.
 
 Optional model routing accepts OpenAI-compatible chat completions. Set PRIMARY_CHAT_URL (full endpoint), PRIMARY_MODEL and optionally PRIMARY_KEY in the backend environment. Repeat with SECONDARY_ for failover. Use trusted endpoints only. A local server on the same machine can run without any API key. Hosted Render cannot reach a laptop through localhost. Both endpoints can receive command text including text uploads. Do not expose paid endpoints on the public demo. Add access limits before enabling external providers. The default deployment has no generative model.
 

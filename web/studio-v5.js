@@ -85,24 +85,64 @@ function render(){
  }
  draw()
 }
-async function login(role){await change('login',{role});if(state.version===0&&!state.events.length&&role==='Buyer')say('Your example order is ready. Try Test before commit, then tell me “Aditya cha plant maal pathavnar nahi”.')}
+async function login(role){await change('login',{role});pending='';say(({Buyer:'Your current order: '+summary(state)+'. Ask about pricing, quality or a supplier change.',Seller:'Attach a material photograph or quality report to create a listing.',Quality:'Check pending reports in Marketplace or simulate a lab result.',Operations:'Track each shipment after the buyer issues mock RFQs.',Admin:'Review the order history or reset this demonstration.'})[role])}
 for(let [r,label] of Object.entries({Buyer:'Plan a purchase',Seller:'Publish PP lots',Quality:'Review evidence',Operations:'Track shipments',Admin:'Reset sandbox'}))btn($('choices'),r+'   /   '+label,()=>login(r))
 $('role').onclick=()=>$('login').showModal();$('login').oncancel=e=>{if(!state)e.preventDefault()}
 $('close').onclick=()=>$('modal').close();$('theme').onclick=()=>document.body.classList.toggle('dark')
 $('sound').onclick=()=>{voice=!voice;$('sound').textContent=voice?'Audio on':'Audio off';window.speechSynthesis?.cancel()}
 
+let pending=''
+function askFor(field,message){
+ pending=field
+ say(message)
+}
+function assist(x){
+ let p=plan(state),a=state.policy
+ if(/market|suppliers|stock|माल दाखव|विक्रेता/.test(x))return market()
+ if(/help|hello|^hi\b|namaste|नमस्ते|नमस्कार|what can you/.test(x)){
+ let d=say('I can compare the current order, explain quality limits and check alternatives. Which decision are you working on?')
+ btn(d,'Explain cost',()=>assist('cost'));btn(d,'Compare tests',test);btn(d,'Find alternatives',()=>command('supplier unavailable'));return
+ }
+ if(/sell|listing|बेचना|विकाय/.test(x))return state.role==='Seller'?listing():btn(say('Open the seller workspace to add a new material lot.'),'Switch to Seller',()=>login('Seller').then(listing))
+ if(/report|certificate|ocr|document|फाइल/.test(x))return btn(say('Attach a quality report for field extraction or a photo for a listing.'),'Choose file',()=>$('file').click())
+ if(/map|location|where|नकाशा/.test(x))return $('map').scrollIntoView({behavior:'smooth',block:'center'})
+ if(/approv|rfq|shipment|track|dispatch/.test(x)){
+ say(state.issued?'Mock quotes issued. Open Operations for shipment updates.':state.approvals.length===0?'Quality review is next.':state.approvals.length===1?'Buyer approval is next.':'The buyer can issue mock RFQs now.')
+ return $('detail').scrollIntoView({behavior:'smooth'})
+ }
+ if(/cheaper|save|saving|bach|बचा|सस्ता|स्वस्त|कमी कर/.test(x)&&state.tests.length)return test()
+ if(/budget|बजेट|बजट/.test(x)&&!/what|current|how/.test(x))return askFor('budget','What total budget in rupees should I use? Your current cap is '+money(a.budget)+'.')
+ if(/quality|impurit|contamin|शुद्ध/.test(x))return say('The order allows '+a.limit+'% impurities. '+(p?'The selected blend reaches '+p.upper.toFixed(2)+'% at the upper bound.':'No qualifying blend yet.'))
+ if(/need|want|buy|pahije|chahiye|हवे|चाहिए|पाहिजे|plastic|polypropylene/.test(x))return askFor('tonnes','How many tonnes of PP regrind do you need at Chakan?')
+ if(/price|cost|freight|money|budget|किती|कितना|खर्च|why|explain|order|plan|delivery|total|status|show|details/.test(x)){
+ if(!p)return say(summary(state))
+ return say(p.keys.map(k=>state.lots[k].name+' · '+p.q[k]+' t').join('\n')+'\nMaterial '+money(p.material)+' · Freight '+money(p.freight)+' · Handling '+money(p.handling)+' · Tests '+money(p.testing)+'\nTotal '+money(p.cost)+' · '+money(a.budget-p.cost)+' under budget. Delivery on day '+p.arrival+'.')
+ }
+ let d=say('I couldn’t identify which part of the order to change. Your plan is unchanged.')
+ btn(d,'Edit order',()=>editor(a));btn(d,'View lots',market);btn(d,'Compare tests',test)
+}
 async function command(text){
  say(text,true)
  let x=text.toLowerCase().replace(/[०-९]/g,c=>c.charCodeAt(0)-2406).replace(/(\d),(?=\d)/g,'$1').replace(/एक लाख|one lakh/g,'1 lakh').replace(/दहा|दस|\bten\b/g,'10').replace(/चार|\bfour\b/g,'4')
+ let follow=pending;pending=''
+ x=x.replace(/forty thousand|चाळीस हजार|चालीस हजार/g,'40 thousand').replace(/fifteen|पंद्रह|पंधरा/g,'15').replace(/twenty|वीस|बीस/g,'20').replace(/five|पाच|पांच/g,'5').replace(/\btons?\b|टन/g,'tonne').replace(/\b(?:lacs?|lakhs?)\b/g,'lakh')
+ if(follow&&/^\d+$/.test(x.trim()))x=follow==='budget'?'budget '+x:x+' tonnes'
+ if(/^(?:yes|apply|confirm|करा|हो)$/i.test(x.trim()))return say('Use Apply change on the preview to confirm the exact values.')
  let a=await api('interpret',{text}).catch(()=>({source:'local'}))
  if(/metal|steel|wood|paper|pet\b|hdpe|mumbai|मुंबई/.test(x))return say('This demo supports PP regrind delivered to Chakan only.')
- if(a.intent==='withdraw'||/nahi|nahin|नाही|नहीं|unavailable|withdraw|cancel|exclude|remove|delay|बंद/.test(x)){
+ if(follow==='supplier'||a.intent==='withdraw'||/cannot supply|not (?:available|providing|sending|delivering|shipping)|isn't (?:available|sending)|stopped|without|drop |backed out|nahi|nahin|नाही|नहीं|unavailable|withdraw|cancel|exclude|remove|delay|बंद/.test(x)){
  let matches=Object.entries(state.lots).filter(([k,l])=>x.includes(l.name.split(' ')[0].toLowerCase())||a.supplier?.toLowerCase()===l.name.toLowerCase()||x.includes('lot '+k.toLowerCase())||k==='B'&&/आदित्य|aditya/.test(x))
- if(matches.length!==1)return say('Which supplier? Please give one name from Marketplace.')
- let [key,l]=matches[0];say('Checking alternatives without '+l.name+' for this order…')
+ if(matches.length!==1){
+ pending='supplier'
+ let d=say('Which plant should I exclude from this order?')
+ for(let k of plan(state)?.keys||[])btn(d,state.lots[k].name,()=>command('Exclude lot '+k))
+ return
+ }
+ let [key,l]=matches[0];if(!l.online)return say(l.name+' is already unavailable.')
+ say('Checking alternatives without '+l.name+' for this order…')
  return change('toggle',{key},true)
  }
- if(a.intent==='test'||/test|चाचणी|टेस्ट|बचत/.test(x))return test()
+ if(a.intent==='test'||/\btest|चाचणी|टेस्ट|बचत/.test(x))return test()
  if(a.intent==='market'||/market|suppliers|stock/.test(x))return market()
  if(a.intent==='history'||/history/.test(x))return historyView()
  if(/rescue|surplus/.test(x))return rescueView()
@@ -111,7 +151,17 @@ async function command(text){
  let values={}
  for(let k in fields)if((fields[k]??a[k])!=null)values[k]=Number(fields[k]??a[k])
  if(/split/.test(x))values.split=true
- if(!Object.keys(values).length)return say('Try “10 tonne PP, 4%, ₹140000, 4 days”, “test” or “Aditya unavailable”.')
+ if(/whole/.test(x))values.split=false
+ if(/tomorrow|उद्या|कल तक/.test(x))values.days=1
+ if(!values.budget&&/\b\d{5,8}\b/.test(x))values.budget=Number(x.match(/\b\d{5,8}\b/)[0])
+ if(!values.tonnes&&/make it|quantity|increase to|reduce to/.test(x)&&/\b\d{1,3}$/.test(x))values.tonnes=Number(x.match(/\d+$/)[0])
+ if(/kg|किलो/.test(x)&&/(\d+)\s*(?:kg|किलो)/.test(x)){
+ let kg=Number(x.match(/(\d+)\s*(?:kg|किलो)/)[1])
+ if(kg%1000)return say('This demo allocates whole tonnes. Choose a multiple of 1,000 kg.')
+ values.tonnes=kg/1000
+ }
+ if(!Object.keys(values).length)return assist(x)
+ if(state.role!=='Buyer')return btn(say('A buyer can change order requirements.'),'Continue as Buyer',async()=>{await login('Buyer');await command(text)})
  let p={...state.policy,...values}
  say((a.source==='local'?'Local parser':a.source+' model')+' · '+p.tonnes+' t · '+money(p.budget)+' · '+p.days+' days · ≤ '+p.limit+'%'+(p.split?' · Split lots':' · Whole lots'))
  return change('policy',p,true)
@@ -164,39 +214,65 @@ async function scanFile(url,f){
  let r=await fetch(url,{method:'POST',body:f}),j=await r.json()
  if(!r.ok)throw Error(j.detail)
  report=j.values
- let d=say('Check report fields before use.\\n'+Object.entries(report).filter(([k])=>k!=='fingerprint').map(([k,v])=>k+' · '+(v||'Missing')).join('\n'))
+ let d=say('Check report fields before use.\n'+Object.entries(report).filter(([k])=>k!=='fingerprint').map(([k,v])=>k+' · '+(v||'Missing')).join('\n'))
  if(state.role==='Seller'&&/\bPP\b|polypropylene/i.test(report.material))btn(d,'Draft listing',listing)
  else btn(d,'Compare upper bound',()=>say(report.upper&&Number(report.upper)<=state.policy.limit?'Within the individual cap. Review the method, lot and date.':'Missing or above cap. Check blend feasibility.'))
 }
 
 const coords={Chakan:[18.755,73.84],Bhosari:[18.63,73.85],Talegaon:[18.73,73.68],Ranjangaon:[18.75,74.23],Pirangut:[18.51,73.68],Pimpri:[18.62,73.8],Hinjawadi:[18.59,73.74],Kurkumbh:[18.39,74.57],Moshi:[18.67,73.86]}
+let zoom=0
 function draw(){
- let el=$('map'),p=plan(state),buyer=[18.77,73.875]
- if(map)map.remove()
+ let el=$('map'),p=plan(state),buyer=[18.782,73.875]
  el.replaceChildren()
- if(!window.L){
- el.style.padding='26px';el.textContent='Allocation view · map library unavailable'
- for(let k of p?.keys||[])row(el,state.lots[k].name+' → Chakan',p.q[k]+' t · '+state.lots[k].km+' km')
- return
+ if(!el.clientWidth)return
+ let W=el.clientWidth,H=el.clientHeight
+ function xy([lat,lon]){
+ return [(lon+180)/360,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2]
  }
- el.style.padding='0'
- map=L.map(el,{scrollWheelZoom:false})
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:18}).addTo(map)
- let bounds=[buyer]
- for(let [k,l] of Object.entries(state.lots)){
- let pos=k==='J'?[18.71,73.65]:coords[l.city]
- if(!pos)continue
- let selected=p?.keys.includes(k)
- if(selected){L.polyline([pos,buyer],{color:'#047660',weight:4,dashArray:'14 8',className:'route'}).addTo(map);bounds.push(pos)}
- L.circleMarker(pos,{radius:selected?10:7,weight:2,color:'white',fillOpacity:1,fillColor:!l.online?'#d6503f':selected?'#00765c':'#687687'}).bindTooltip(l.name+' · '+l.qty+' t').on('click',()=>lot(popup('Lot '+k),k)).addTo(map)
+ let sites=Object.entries(state.lots).map(([k,l])=>({k,l,pos:k==='J'?[18.71,73.65]:coords[l.city]})).filter(v=>Array.isArray(v.pos))
+ let shown=zoom?sites.filter(v=>p?.keys.includes(v.k)):sites
+ let pts=[buyer,...shown.map(v=>v.pos)].map(xy),xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1])
+ let cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2
+ let scale=Math.min(2**13*256,(W-72)/(Math.max(...xs)-Math.min(...xs)||.00001),(H-126)/(Math.max(...ys)-Math.min(...ys)||.00001))
+ if(scale<=0)return
+ let z=Math.floor(Math.log2(scale/256)),size=scale/2**z,left=cx*scale-W/2,top=cy*scale-H/2
+ function project(pos){let [a,b]=xy(pos);return [a*scale-left,b*scale-top+6]}
+ let loaded=0
+ let note=document.createElement('small');note.className='mapnote';note.textContent='Pune district · coordinate view'
+ for(let i=Math.floor(left/size);i<=(left+W)/size;i++)for(let j=Math.floor((top-6)/size);j<=(top+H)/size;j++){
+ let tile=new Image();tile.alt='';tile.className='tile';tile.style.cssText='left:'+(i*size-left)+'px;top:'+(j*size-top+6)+'px;width:'+(size+1)+'px;height:'+(size+1)+'px'
+ tile.onload=()=>{tile.style.opacity='.7';if(++loaded)note.textContent='Pune district · site map'}
+ tile.src='https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';el.append(tile)
  }
- L.circleMarker(buyer,{radius:11,color:'white',fillColor:'#4454ee',fillOpacity:1}).addTo(map).bindTooltip('Chakan',{permanent:true})
- map.fitBounds(bounds,{padding:[52,52],maxZoom:11})
+ let [bx,by]=project(buyer),paths=''
+ function pin(x,y,label,title,color,fn){
+ let n=btn(el,label,fn);n.className='pin';n.style.cssText='left:'+x+'px;top:'+y+'px;background:'+color;n.title=title;n.setAttribute('aria-label',title)
+ }
+ let occupied=[[bx,by]]
+ for(let {k,l,pos} of sites.sort((a,b)=>Number(!!p?.keys.includes(b.k))-Number(!!p?.keys.includes(a.k)))){
+ let [x,y]=project(pos),selected=p?.keys.includes(k)
+ if(x<9||x>W-9||y<12||y>H-10)continue
+ let ox=x,oy=y
+ for(let n=1;n<=55&&occupied.some(([a,b])=>Math.hypot(x-a,y-b)<31);n++){
+ x=Math.max(16,Math.min(W-16,ox+Math.cos(n*2.4)*16*Math.sqrt(n)))
+ y=Math.max(46,Math.min(H-45,oy+Math.sin(n*2.4)*16*Math.sqrt(n)))
+ }
+ occupied.push([x,y])
+ if(x!==ox)paths+='<path stroke="#769e8d" d="M'+x+' '+y+'L'+ox+' '+oy+'"/>'
+ if(selected)paths+='<path class="route" stroke="#006349" stroke-width="4" stroke-dasharray="9 5" d="M'+x+' '+y+' Q'+((x+bx)/2)+' '+(y+28)+' '+bx+' '+by+'"/>'
+ pin(x,y,k,l.name+' · '+l.city,!l.online?'#b63535':selected?'#006749':'#52656a',()=>lot(popup('Lot '+k),k))
+ }
+ el.insertAdjacentHTML('beforeend','<svg width="100%" height="100%" fill="none" aria-hidden="true">'+paths+'</svg>')
+ pin(bx,by,'◆','Chakan buyer','#443cca',()=>say('Chakan plant · '+summary(state)))
+ el.append(note)
 }
+$('focusMap').onclick=()=>{zoom=1-zoom;$('focusMap').textContent=zoom?'All sites':'Focus plan';draw()}
 $('expand').onclick=()=>{let w=$('map').parentNode.classList.toggle('wide');$('expand').textContent=w?'Collapse':'⛶ Expand';draw()}
-new ResizeObserver(()=>map?.invalidateSize()).observe($('map'))
-window.addEventListener('load',()=>{if(state)draw()})
-if(token)guard(async()=>{try{await change('read')}catch{$('login').showModal()}})
+new ResizeObserver(()=>{if(state)draw()}).observe($('map'))
+const selectedRole=new URLSearchParams(window.location?.search).get('role')
+if(['Buyer','Seller','Quality','Operations','Admin'].includes(selectedRole)){
+ window.history.replaceState(null,'','studio.html')
+ guard(async()=>{try{await login(selectedRole)}catch(e){$('login').showModal();throw e}})
+}else if(token)guard(async()=>{try{await change('read')}catch{$('login').showModal()}})
 else $('login').showModal()
-
 function rescueView(){let el=popup('Potential reuse');state.rescue.forEach(v=>row(el,v.key+' → '+v.buyer,v.qty+' t · '+v.reason))}
