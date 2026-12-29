@@ -7,6 +7,12 @@ run(fs.readFileSync('web/mill.js','utf8'))
 run(fs.readFileSync('web/studio-v5.js','utf8'))
 ;(async()=>{
 await run("login('Buyer')")
+for(const [i,title] of ['Material intake','Test Before Commit','Blend quality','Dispatch bay','PP regrind'].entries()){
+ const station=(i+1)%5
+ assert.ok(els.world.innerHTML.includes('data-station="'+station+'"'))
+ await els.world.onclick({target:{closest:()=>({getAttribute:()=>station})}})
+ assert.equal(els.callout.children[0].textContent,title)
+}
 for(let s of ['10 tonnes, 4%, ₹140000, 4 days','मला १० टन ४% ४ दिवस १४०००० बजेट','10 tonne 1.4 lakh 4 days']){
  await run('command('+JSON.stringify(s)+')')
  assert.match(els.feed.children.at(-1).textContent,/Preview/)

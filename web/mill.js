@@ -4,44 +4,45 @@ function factory(){
  const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
  const poly=(c,...points)=>'<polygon fill="'+c+'" points="'+points.join(' ')+'"/>'
  const path=(p,c,w,attr='')=>'<path fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" '+attr+' d="M'+p.join(' L')+'"/>'
- const iron=['#85979a','#475860','#2b3841'],clay=['#ffb568','#e96126','#aa3515'],ivory=['#fffbeb','#ead8bb','#baa183'],blue=['#aae1da','#348b91','#206270']
+ const iron=['#85979a','#475860','#2b3841'],clay=['#ccff73','#339b70','#0d604f'],ivory=['#e5f4eb','#b2cdc3','#739a92'],blue=['#aae1da','#348b91','#206270']
  function block(x,y,z,w,d,h,[a,b,c]=ivory){
  let A=pt(x,y,z+h),B=pt(x+w,y,z+h),C=pt(x+w,y+d,z+h),D=pt(x,y+d,z+h),E=pt(x+w,y+d,z)
  return poly(b,D,C,E,pt(x,y+d,z))+poly(c,B,C,E,pt(x+w,y,z))+poly(a,A,B,C,D)
  }
  const ellipse=(x,y,z,r,color)=>'<ellipse transform="translate('+pt(x,y,z)+')" rx="'+r+'" ry="'+r*.5+'" fill="'+color+'"/>'
  function drum(x,y,z,r,h,c='steel'){
- return '<g transform="translate('+pt(x,y,z)+')"><path fill="url(#'+c+')" d="M-'+r+' 0a'+r+' '+r/2+' 0 0 0 '+2*r+' 0v-'+h+'h-'+2*r+'Z"/></g>'+ellipse(x,y,z+h,r,'#fff4dc')+ellipse(x,y,z+h,r-2,'#c6bcaa')
+ return '<g transform="translate('+pt(x,y,z)+')"><path fill="url(#'+c+')" d="M-'+r+' 0a'+r+' '+r/2+' 0 0 0 '+2*r+' 0v-'+h+'h-'+2*r+'Z"/></g>'+ellipse(x,y,z+h,r,'#e3fff9')+ellipse(x,y,z+h,r-2,'#9ec8bd')
  }
  const pallet=(x,y,z)=>block(x-19,y-19,z,38,38,5,iron)+block(x-17,y-17,z+5,34,34,32,clay)+repeat(2,i=>block(x-11+i*18,y-17,z+37,3,35,1)+block(x-11+i*18,y+17,z+5,3,1,32))
- const pipe=(arr,c)=>path(arr,'#694833',10)+path(arr,c,8)+'<g transform="translate(0 -2)">'+path(arr,'#fff5d5',1.7,'stroke-dasharray="15 14" class="stream"')+'</g>'
+ const pipe=(arr,c)=>path(arr,'#164f47',10)+path(arr,c,8)+'<g transform="translate(0 -2)">'+path(arr,'#ecffc4',1.7,'stroke-dasharray="15 14" class="stream"')+'</g>'
  function silo(x,y){
  return repeat(4,i=>block(x-26+i%2*45,y-26+Math.floor(i/2)*45,6,6,6,45,iron))+drum(x,y,35,40,118)+repeat(4,i=>drum(x,y,40+i*32,41,3,'ring').split('<ellipse')[0])+drum(x,y,153,20,8)+drum(x,y,161,11,7,'ring')+repeat(2,i=>block(x-10+i*18,y+40,12,3,3,154,iron))+repeat(16,i=>block(x-10,y+41,15+i*10,21,3,2,iron))
  }
  function shed(x,y,c){
- return block(x,y,4,202,144,100)+repeat(17,i=>block(x+12*i,y+144,4,2,2,99))+block(x+20,y+146,4,86,3,75,iron)+block(x+25,y+150,4,76,2,60,[...iron.slice(0,1),'#30292a','#18191b'])+block(x+14,y+141,78,100,15,7,c)+block(x+120,y+146,39,71,2,35,blue)+repeat(5,i=>block(x+122+i*16,y+148,38,2,2,37))+block(x-4,y-4,104,210,152,8,c)+block(x,y,112,202,144,4)+repeat(2,i=>block(x+115,y+25+i*53,116,48,42,10,iron)+drum(x+139,y+46+i*53,126,17,4)+ellipse(x+139,y+46+i*53,131,14,'#354750')+ellipse(x+139,y+46+i*53,132,5,'#899491'))
+ return block(x,y,4,202,144,100)+repeat(17,i=>block(x+12*i,y+144,4,2,2,99))+block(x+20,y+146,4,86,3,75,iron)+block(x+25,y+150,4,76,2,60,[...iron.slice(0,1),'#123631','#071e20'])+block(x+14,y+141,78,100,15,7,c)+block(x+120,y+146,39,71,2,35,blue)+repeat(5,i=>block(x+122+i*16,y+148,38,2,2,37))+block(x-4,y-4,104,210,152,8,c)+block(x,y,112,202,144,4)+repeat(2,i=>block(x+115,y+25+i*53,116,48,42,10,iron)+drum(x+139,y+46+i*53,126,17,4)+ellipse(x+139,y+46+i*53,131,14,'#354750')+ellipse(x+139,y+46+i*53,132,5,'#899491'))
  }
  function truck(x,y){
  const wheel=i=>'<g transform="translate('+pt(x+i,y+64,19)+') skewY(30)"><circle r="16" fill="#262832"/><circle r="10" fill="#988d81"/><circle r="6" fill="#f6e1c8"/><circle r="3" fill="#433631"/></g>'
  return block(x,y,15,224,62,13,iron)+block(x,y,28,162,62,76,ivory)+repeat(23,i=>block(x+4+7*i,y+62,28,2,2,75))+block(x,y+64,46,161,2,20,clay)+'<text transform="translate('+pt(x+32,y+67,51)+') skewY(30)" font-family="sans-serif" font-weight="bold" fill="white">LotBridge</text>'+block(x+168,y,28,53,62,55,clay)+block(x+180,y,50,42,63,25,iron)+block(x+184,y,49,3,64,27,clay)+block(x+221,y+9,27,3,44,16,iron)+repeat(2,i=>block(x+222,y+i*54,30,3,7,7))+[22,56,149,198].map(wheel).join('')
  }
- const floor=repeat(21,i=>path([pt(i*50-500,-500),pt(i*50-500,500)],'#bf896637',1)+path([pt(-500,i*50-500),pt(500,i*50-500)],'#bf896637',1))
+ const floor=repeat(21,i=>path([pt(i*50-500,-500),pt(i*50-500,500)],'#9ef6d52d',1)+path([pt(-500,i*50-500),pt(500,i*50-500)],'#9ef6d52d',1))
  const pad=(x,y,w,d)=>'<g filter="url(#shade)">'+block(x,y,0,w,d,6)+'</g>'
  const line=block(-325,68,20,570,58,9,iron)+repeat(58,i=>block(-325+i*10,69,29,6,56,4))+repeat(10,i=>block(-325+i*60,119,0,5,5,23,iron))+
  repeat(9,i=>'<g transform="translate('+pt(-300+i*60,97)+')"><g class="cargo" style="animation-delay:-'+i*.54+'s">'+pallet(0,0,33)+'</g></g>')
- return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="-600 -450 1200 850"><defs><linearGradient id="steel"><stop stop-color="#9e8069"/><stop offset=".28" stop-color="#fffaed"/><stop offset=".55" stop-color="#ded9cc"/><stop offset=".81" stop-color="#998e80"/><stop offset="1" stop-color="#655952"/></linearGradient><linearGradient id="ring"><stop stop-color="#ffbc74"/><stop offset="1" stop-color="#bc3a10"/></linearGradient><filter id="shade" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>'+
- floor+block(-500,-200,0,1000,440,1)+block(-210,-416,0,400,250,1)+
- block(167,-200,1,330,430,2,['#938a81',...iron.slice(1)])+path([pt(178,185,4),pt(490,185,4)],'#fff1c2',3,'stroke-dasharray="26 14"')+
- pad(-425,-150,295,330)+pad(-141,-385,265,252)+pad(-117,-96,245,233)+
- shed(-117,-365,blue)+repeat(3,i=>drum(37+i*24,-175,4,10,26,'ring'))+
+ const target=i=>'<g data-station="'+i+'">'
+ return '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="-600 -450 1200 850"><defs><linearGradient id="steel"><stop stop-color="#577878"/><stop offset=".28" stop-color="#f4fffb"/><stop offset=".55" stop-color="#cde4de"/><stop offset=".81" stop-color="#769b95"/><stop offset="1" stop-color="#395854"/></linearGradient><linearGradient id="ring"><stop stop-color="#ccff73"/><stop offset="1" stop-color="#16906a"/></linearGradient><filter id="shade" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>'+
+ target(0)+floor+block(-500,-200,0,1000,440,1)+block(-210,-416,0,400,250,1)+
+ '</g>'+target(4)+block(167,-200,1,330,430,2,['#365957',...iron.slice(1)])+path([pt(178,185,4),pt(490,185,4)],'#fff1c2',3,'stroke-dasharray="26 14"')+
+ '</g>'+target(0)+pad(-425,-150,295,330)+pad(-141,-385,265,252)+pad(-117,-96,245,233)+
+ '</g>'+target(2)+shed(-117,-365,blue)+repeat(3,i=>drum(37+i*24,-175,4,10,26,'ring'))+
  pipe([[54,-207,32],[54,-120,32],[55,-120,120],[55,-33,120]].map(p=>pt(...p)),'#57b1cb')+
- shed(-405,-144,clay)+repeat(6,i=>pallet(-243+i%3*43,35+Math.floor(i/3)*46,4))+
- pipe([pt(-199,-87,33),pt(-51,-87,33),pt(-51,-87,170),pt(-51,-32,170)],'#f4783f')+
- block(-102,-86,0,198,148,8,iron)+silo(-49,-30)+silo(49,-30)+
- pipe([pt(-47,-32,168),pt(-47,-32,195),pt(49,-32,195),pt(49,-32,168)],'#f4783f')+
+ '</g>'+target(1)+shed(-405,-144,clay)+repeat(6,i=>pallet(-243+i%3*43,35+Math.floor(i/3)*46,4))+
+ pipe([pt(-199,-87,33),pt(-51,-87,33),pt(-51,-87,170),pt(-51,-32,170)],'#96df65')+
+ '</g>'+target(3)+block(-102,-86,0,198,148,8,iron)+silo(-49,-30)+silo(49,-30)+
+ pipe([pt(-47,-32,168),pt(-47,-32,195),pt(49,-32,195),pt(49,-32,168)],'#96df65')+
  drum(0,31,7,32,53)+drum(0,31,60,34,6,'ring')+drum(0,31,66,12,14)+
- line+truck(236,65)+repeat(4,i=>pallet(105+i*45,168,2))+
- repeat(6,i=>block(-157+i*47,215,0,6,6,27,clay)+block(-157+i*47,215,17,6,6,6))+'</svg>'
+ line+'</g>'+target(4)+truck(236,65)+repeat(4,i=>pallet(105+i*45,168,2))+
+ repeat(6,i=>block(-157+i*47,215,0,6,6,27,clay)+block(-157+i*47,215,17,6,6,6))+'</g></svg>'
 }
 
 let currentStation, lastRole, scaleFactor=1
@@ -57,7 +58,17 @@ function updateFloor(s){
  ['Dispatch',210,180,1.96,'Dispatch bay',legs.length?legs.length+' shipments':'Awaiting mock RFQs',['Buyer','Operations'].includes(s.role)?'Supply map':'Order details',['Buyer','Operations'].includes(s.role)?()=>showMap(true):()=>scrollTo('actions')]
  ]
  if(!lastRole){
- $('world').innerHTML=factory()
+ const world=$('world')
+ world.innerHTML=factory()
+ // Native buttons track the same transform as the SVG, including touch zoom.
+ ;[[1,28,27],[2,71,29],[3,50,43],[4,70,72]].forEach(([i,x,y])=>{
+ const pin=document.createElement('button')
+ pin.type='button'; pin.className='stationPin'
+ pin.setAttribute('data-station',i)
+ pin.textContent=views[i][0]+' ↗'
+ pin.style.left=x+'%';pin.style.top=y+'%'
+ world.append(pin)
+ })
  const toggle=paused=>{
  $('world').classList.toggle('paused',paused)
  $('motion').textContent=paused?'Play':'Pause'
@@ -71,6 +82,8 @@ function updateFloor(s){
  }
  const camera=()=>{
  const [,x,y,k]=views[currentStation]
+ $('world').classList.toggle('focused',currentStation!==0)
+ $('world').classList.toggle('miniature',scaleFactor<.8)
  $('world').style.transform='scale('+(scaleFactor*k)+') translate('+(-x/12)+'%,'+(-y/8.5)+'%)'
  }
  $('zoomIn').onclick=()=>{scaleFactor=Math.min(1.6,scaleFactor+.2);camera()}
@@ -84,6 +97,13 @@ function updateFloor(s){
  c.replaceChildren();title(c,name);c.append(info);btn(c,label+' ↗',fn)
  }
  views.forEach(([name],i)=>btn($('stations'),name,()=>{scaleFactor=1;select(i)}))
+ // Rebind on render so the active station always uses the latest policy and role.
+ $('world').onclick=e=>{
+ const hit=e.target.closest('[data-station]')
+ const i=hit?Number(hit.getAttribute('data-station')):0
+ if(i && currentStation===i)return guard(views[i][7])
+ scaleFactor=1;select(i)
+ }
  select(currentStation)
  const flow=$('flow'),ledger=$('ledger'),plot=$('plot')
  for(const el of [flow,ledger,plot])el.replaceChildren()
