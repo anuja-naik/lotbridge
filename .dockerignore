@@ -5,3 +5,4 @@
 !web/
 !web/**
 !evidence.py
+!studio.py
