@@ -88,6 +88,9 @@ function updateFloor(s){
  }
  $('zoomIn').onclick=()=>{scaleFactor=Math.min(1.6,scaleFactor+.2);camera()}
  $('zoomOut').onclick=()=>{scaleFactor=Math.max(.6,scaleFactor-.2);camera()}
+ $('pick').hidden=!!s.issued
+ $('pick').textContent='Select lots'+(picks().length?' · '+picks().join(' + '):'')
+ $('pick').onclick=()=>guard(selection)
  $('down').onclick=()=>scrollTo('actions')
  $('stations').replaceChildren()
  function select(i){
@@ -108,7 +111,7 @@ function updateFloor(s){
  const flow=$('flow'),ledger=$('ledger'),plot=$('plot')
  for(const el of [flow,ledger,plot])el.replaceChildren()
  const add=(el,tag,value)=>{let node=document.createElement(tag);node.textContent=value;el.append(node);return node}
- ;['Plan','Quality','Buyer','RFQ'].forEach((name,i)=>add(flow,'b',name).className=(i===0?!!p:i===3?s.issued:s.approvals.length>=i)?'done':'')
+ ;['Plan','Quality','Buyer','RFQ'].forEach((name,i)=>btn(flow,name,()=>stage(i)).className=(i===0?!!p:i===3?s.issued:s.approvals.length>=i)?'done':'')
  add(ledger,'small',s.role==='Admin'?'RECENT ACTIVITY':s.role==='Operations'?'SHIPMENT QUEUE':'LOT REGISTER')
  if(s.role==='Admin'){
  for(let e of s.events.slice(0,4))add(ledger,'div',e.event+' · '+e.role)
@@ -116,9 +119,9 @@ function updateFloor(s){
  }else{
  for(const [k,l] of lots){
  const status=s.role==='Operations'?(s.shipment[k]||(p?.keys.includes(k)?'Planned':'Idle')):!l.online?'Offline':!l.reviewed?'Review':p?.keys.includes(k)?'Selected':'Listed'
- let b=btn(ledger,'',()=>lot(popup('Lot '+k),k))
+ let b=btn(ledger,'',()=>inspectLot(k))
  if(p?.keys.includes(k))b.className='allocated'
- add(b,'b',k);add(b,'span',l.city);add(b,'em',status)
+ add(b,'b',k);add(b,'span',l.city);add(b,'em',picks().includes(k)?'✓ Picked':status==='Selected'?'Allocated':status)
  }}
  const quality=s.role==='Quality',stock=s.role==='Seller',delivery=s.role==='Operations'
  add(plot,'small',quality?'IMPURITY UPPER BOUND':stock?'STOCK BY LOT':delivery?'QUOTED DISTANCE':'DELIVERED COST')

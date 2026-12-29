@@ -3,10 +3,15 @@ const els={}
 function item(){return {setAttribute(){},classList:{toggle(){},contains(){return false}},value:'',style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},close(){},showModal(){}}}
 const ctx={matchMedia:()=>({matches:false}),URLSearchParams,document:{getElementById:id=>els[id]??=item(),createElement:item},window:{addEventListener(){}},sessionStorage:{},requestAnimationFrame:f=>f(),ResizeObserver:class{observe(){}},fetch:(url,options)=>fetch((process.env.BASE||'http://127.0.0.1:8000')+url,options)}
 const run=s=>vm.runInNewContext(s,ctx)
+run(fs.readFileSync('web/control.js','utf8'))
 run(fs.readFileSync('web/mill.js','utf8'))
 run(fs.readFileSync('web/studio-v5.js','utf8'))
 ;(async()=>{
 await run("login('Buyer')")
+await run("command('Tell me about Aditya Plant')")
+assert.match(els.feed.children.at(-1).textContent,/Aditya Plant/)
+assert.equal(els.flow.children.length,4)
+for(const step of els.flow.children)await step.onclick()
 for(const [i,title] of ['Material intake','Test Before Commit','Blend quality','Dispatch bay','PP regrind'].entries()){
  const station=(i+1)%5
  assert.ok(els.world.innerHTML.includes('data-station="'+station+'"'))

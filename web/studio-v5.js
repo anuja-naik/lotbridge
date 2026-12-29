@@ -2,10 +2,14 @@ const $=id=>document.getElementById(id), money=n=>'₹'+n.toLocaleString('en-IN'
 let state,token=sessionStorage.demo||'',busy=false,voice=false,map,photo='',report={},rec,photos=JSON.parse(sessionStorage.photos||'{}')
 const btn=(el,label,fn)=>{let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>guard(fn);el.append(b);return b}
 async function guard(fn){
- if(busy)return
- busy=true;$('status').textContent='Working…'
- try{await fn()}catch(e){$('error').textContent=e.message;say(e.message);if(e.message.includes('expired')){$('modal').close();$('login').showModal()}}
- finally{busy=false;$('status').textContent='Demo only · PP regrind · Chakan · No real orders'}
+ if(busy){if($('login').open)$('error').textContent='Please wait for the current request, then choose a role.';return}
+ busy=true;$('assistant').classList.toggle('thinking',true)
+ $('signal').textContent='Checking order records…'
+ $('status').textContent='Working…'
+ try{await fn()}catch(e){$('error').textContent=e.message;if($('modal').open)note($('content'),e.message).scrollIntoView?.({block:'nearest'})
+ else if(!$('login').open)say(e.message)
+ if(e.message.includes('expired')){$('modal').close();$('login').showModal()}}
+ finally{busy=false;$('assistant').classList.toggle('thinking',false);$('signal').textContent='Chakan · PP supply desk';$('status').textContent='Demo only · PP regrind · Chakan · No real orders'}
 }
 function say(text,user=false){
  if(!user)panel()
@@ -15,7 +19,7 @@ function say(text,user=false){
  return d
 }
 async function api(action,body={}){
- let r=await fetch('/api/studio/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Demo':token},body:JSON.stringify({version:state?.version,...body})})
+ let r=await fetch('/api/studio/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Demo':token},signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(45000):undefined,body:JSON.stringify({version:state?.version,...body})})
  if(r.ok&&action==='rfq')return r.blob()
  if(!r.headers.get('content-type')?.includes('json'))throw Error('Service is starting. Please retry in a moment.')
  let j=await r.json()
@@ -30,12 +34,14 @@ async function change(action,data={},preview=false){
  btn(d,'Apply change',()=>{if(state.version!==v)throw Error('Preview expired. Run it again.');return change(action,data)})
  btn(d,'Discard',()=>d.remove());return
  }
+ if(action==='select'||action==='reset'||token&&action==='login'&&!s.events.length&&!s.version&&state?.version)draft=null
  state=s;token=s.token;sessionStorage.demo=token
  if(action==='reset'||(action==='login'&&!v&&state.version===0&&Object.keys(state.lots).length===10&&!state.events.length&&Object.keys(photos).length)){photos={};sessionStorage.removeItem('photos');feed.replaceChildren();report={};photo=''}
  $('modal').close();$('login').close();render()
- if(!['login','read'].includes(action))say((state.events[0]?.event||'Ready')+'\n'+summary(state))
+ if(!['login','read','reset','select'].includes(action))say((state.events[0]?.event||'Ready')+'\n'+summary(state))
 }
 function popup(title){
+ $('modal').scrollTop=0
  $('modal').classList.remove('review','gallery')
  let el=$('content');el.replaceChildren();let h=document.createElement('h2');h.textContent=title;el.append(h);$('modal').showModal();return el
 }
@@ -46,8 +52,9 @@ function row(el,a,b,k){
 function lot(el,k){
  let l=state.lots[k],r=row(el,k+' · '+l.name+(l.online?'':' · Offline'),l.city+' · '+l.qty+' t · '+money(l.price)+'/t · ≤ '+l.upper+'% · '+(l.reviewed?'Reviewed':l.retest?'Retest requested':'Pending'),k)
  if(el===$('content')&&$('modal').classList.contains('gallery')){
- if(!photos[k]){let tile=document.createElement('div');tile.className='placeholder';tile.textContent='PP  /  '+k;r.prepend(tile)}
- btn(r,'Details',()=>{let parent=popup(l.name);row(parent,'Lot '+k,l.city+' · '+l.qty+' tonnes',k);row(parent,'Lab report',l.report+' · '+l.method+' · '+l.age+' days old');row(parent,'Quality range',l.nominal+'–'+l.upper+'%');row(parent,'Quoted freight',money(l.haul));row(parent,'Lead time',l.days+' days');btn(parent,'Back to materials',market)})
+ if(!photos[k]){const art=illustration(k);art.textContent='Illustrative PP';r.prepend(art)}
+ btn(r,'Details',()=>inspectLot(k))
+ pickButton(r,k)
  }
  if(state.role==='Buyer'&&l.online&&!state.issued)btn(r,'Exclude',()=>{$('modal').close();return change('toggle',{key:k},true)})
  if(state.role==='Quality'&&!l.reviewed&&!l.retest){
@@ -60,20 +67,25 @@ function market(){
  if(state.role==='Seller')btn(el,'＋ New listing',listing)
  Object.keys(state.lots).forEach(k=>lot(el,k))
 }
-function test(){
- let t=state.tests[0];if(!t)return say('No eligible test in this plan.')
+function test(key){
+ let t=key?state.tests.find(x=>x.key===key):state.tests[0];if(!t)return say('No eligible test in this plan.')
  let cost=t.yes?plan(state)?.cost-t.yes.cost:0
  let d=say('Test Before Commit · '+state.lots[t.key].name+'\nTest fee '+money(state.policy.fee)+' included below.\nPass: '+(t.yes?money(t.yes.cost):'Infeasible')+' · Fail: '+(t.no?money(t.no.cost):'Infeasible')+(cost>0?'\nPotential saving '+money(cost):''))
  if(state.role==='Quality')for(let a of ['pass','fail','inconclusive'])btn(d,'Simulate '+a,()=>change(a,{key:t.key},true))
- else btn(d,'Switch to Quality',()=>login('Quality').then(test))
+ else btn(d,'Switch to Quality',()=>login('Quality').then(()=>test(t.key)))
 }
 function historyView(){let el=popup('Order history');for(let e of state.events)row(el,e.event,(e.role||'')+' · '+e.time.slice(0,16));if(!state.events.length)el.append('No changes yet.')}
 function panel(open=true){
  $('assistant').hidden=!open
+ $('veil').hidden=!open
+ $('launch').hidden=open
+ if(document.body)document.body.classList.toggle('asking',open)
+ if(document.querySelector)for(const item of document.querySelectorAll('header,article'))item.inert=open
  if(!open){rec?.stop();window.speechSynthesis?.cancel()}
  else requestAnimationFrame(()=>feed.scrollTop=feed.scrollHeight)
 }
 $('launch').onclick=()=>{panel($('assistant').hidden);if(!$('assistant').hidden)$('input').focus()}
+$('veil').onclick=()=>panel(false)
 $('hide').onclick=()=>panel(false)
 $('full').onclick=()=>$('assistant').classList.toggle('full')
 window.addEventListener('keydown',e=>{
@@ -92,6 +104,10 @@ function render(){
  let ready=entries.filter(([k,l])=>l.reviewed&&l.online),waiting=entries.filter(([k,l])=>!l.reviewed),ship=Object.entries(state.shipment)
  let main=$('primary'),aside=$('secondary'),nav=$('actions')
  for(let el of [main,aside,nav,d,q,$('metrics')])el.replaceChildren()
+ $('manage').hidden=$('reset').hidden=r!=='Admin'
+ $('manage').onclick=()=>guard(adminTools)
+ $('reset').onclick=()=>guard(resetDemo)
+ $('cancelRole').hidden=false
  $('role').textContent=r+' ↗'
  $('subtitle').textContent='CHAKAN  /  '+r.toUpperCase()+'  /  DEMO'
  $('headline').textContent={Buyer:'Procurement overview',Seller:'Inventory & opportunities',Quality:'Evidence review',Operations:'Dispatch centre',Admin:'Workspace oversight'}[r]
@@ -110,7 +126,7 @@ function render(){
  let meter=document.createElement('progress');meter.max=Math.max(1,total);meter.value=value;item.append(meter)
  }
  const audit=el=>{for(let e of state.events.slice(0,6))row(el,e.event,(e.role||'')+' · '+e.time.slice(0,16)+' UTC');if(!state.events.length)row(el,'No changes yet','Approved actions will appear here.')}
- btn(q,'Order cost',()=>assist('cost'));btn(q,'Test outcomes',test);btn(q,'Marketplace',market)
+ btn(q,'Aditya Plant',()=>command('Tell me about Aditya Plant'));btn(q,'Order cost',()=>assist('cost'));btn(q,'Test outcomes',test);btn(q,'Marketplace',market)
  if(r==='Buyer'){
  metrics(['Delivered cost',p?money(p.cost):'No match'],['Demand',a.tonnes+' t'],['Max impurity',a.limit+'%'],['Delivery',p?'Day '+p.arrival:'—'])
  action('Requirements',()=>editor(a));action('Marketplace',market);action('Supplier delay',()=>command('Aditya unavailable'));action('Supply map',()=>showMap($('network').hidden))
@@ -158,7 +174,7 @@ function render(){
  for(let [key,status] of ship)bar(aside,'Lot '+key,1+['Quoted','Dispatched','Received','Accepted','Reused'].indexOf(status),5,status)
  }else{
  metrics(['Demo roles',5],['Online reviewed lots',ready.length],['Revision',state.version],['Recorded actions',state.events.length])
- action('Reset sandbox',()=>{if(confirm('Clear this sandbox?'))return change('reset')})
+ action('Manage demo',adminTools);action('Inventory',market);action('Requirements',()=>editor(a));action('Reset demo',resetDemo)
  action('Check service',async()=>{let r=await api('read');say('API connected · revision '+r.version)})
  title(main,'Role permissions')
  for(let [name,scope] of Object.entries({Buyer:'Requirements, allocation and mock RFQs',Seller:'Register stock and evidence',Quality:'Review evidence and approve quality',Operations:'Advance simulated shipments',Admin:'Audit and reset this sandbox'}))row(main,name,scope)
@@ -177,16 +193,24 @@ function render(){
  }
  if(['Buyer','Operations'].includes(r))for(let [key,status] of ship){
  let el=row(d,'Lot '+key,status)
- btn(el,'RFQ PDF',async()=>{let url=URL.createObjectURL(await api('rfq',{data:{key}})),a=document.createElement('a');a.href=url;a.download=key+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)})
+ btn(el,'RFQ PDF',()=>downloadQuote(key))
  let target={Quoted:'Dispatched',Dispatched:'Received',Received:'Accepted',Accepted:'Reused'}[status]
  if(target&&r==='Operations')btn(el,target,()=>change('advance',{key,target}))
  }
  if(typeof updateFloor==='function')updateFloor(state)
  if(r==='Operations')draw()
 }
-async function login(role){await change('login',{role});pending='';say(({Buyer:'Your current order: '+summary(state)+'. Ask about pricing, quality or a supplier change.',Seller:'Attach a material photograph or quality report to create a listing.',Quality:'Check pending reports in Marketplace or simulate a lab result.',Operations:'Track each shipment after the buyer issues mock RFQs.',Admin:'Review the order history or reset this demonstration.'})[role]);panel(false)}
-for(let [r,label] of Object.entries({Buyer:'Plan a purchase',Seller:'Publish PP lots',Quality:'Review evidence',Operations:'Track shipments',Admin:'Reset sandbox'}))btn($('choices'),r+'   /   '+label,()=>login(r))
-$('role').onclick=()=>$('login').showModal();$('login').oncancel=e=>{if(!state)e.preventDefault()}
+async function login(role){
+ $('error').textContent='Opening '+role+'…'
+ for(const button of $('choices').children)button.disabled=true
+ try{await change('login',{role});$('error').textContent=''}
+ finally{for(const button of $('choices').children)button.disabled=false}
+ if(document.body)window.scrollTo(0,0)
+ pending='';say(({Buyer:'Your current order: '+summary(state)+'. Ask about pricing, quality or a supplier change.',Seller:'Attach a material photograph or quality report to create a listing.',Quality:'Check pending reports in Marketplace or simulate a lab result.',Operations:'Track each shipment after the buyer issues mock RFQs.',Admin:'Review the order history or reset this demonstration.'})[role]);panel(false)}
+for(let [r,label] of Object.entries({Buyer:'Plan a purchase',Seller:'Publish PP lots',Quality:'Review evidence',Operations:'Track shipments',Admin:'Manage demo'}))btn($('choices'),r+'   /   '+label,()=>login(r))
+$('cancelRole').onclick=()=>$('login').close()
+$('role').onclick=()=>{$('error').textContent=busy?'Finishing the previous action…':'';$('login').showModal()}
+$('login').oncancel=e=>{if(!state)e.preventDefault()}
 $('close').onclick=()=>$('modal').close();$('theme').onclick=()=>document.body.classList.toggle('dark')
 $('sound').onclick=()=>{voice=!voice;$('sound').textContent=voice?'Audio on':'Audio off';window.speechSynthesis?.cancel()}
 
@@ -227,6 +251,7 @@ async function command(text){
  x=x.replace(/forty thousand|चाळीस हजार|चालीस हजार/g,'40 thousand').replace(/fifteen|पंद्रह|पंधरा/g,'15').replace(/twenty|वीस|बीस/g,'20').replace(/five|पाच|पांच/g,'5').replace(/\btons?\b|टन/g,'tonne').replace(/\b(?:lacs?|lakhs?)\b/g,'lakh')
  if(follow&&/^\d+$/.test(x.trim()))x=follow==='budget'?'budget '+x:x+' tonnes'
  if(/^(?:yes|apply|confirm|करा|हो)$/i.test(x.trim()))return say('Use Apply change on the preview to confirm the exact values.')
+ if(follow!=='supplier'&&!/unavailable|cannot|not |nahi|nahin|नाही|नहीं|without|exclude|stop|cancel|drop |withdraw|remove|delay|बंद|test|चाचणी|टेस्ट|tonne|%/.test(x)&&supplierAnswer(x))return
  let a=await api('interpret',{text}).catch(()=>({source:'local'}))
  if(/metal|steel|wood|paper|pet\b|hdpe|mumbai|मुंबई/.test(x))return say('This demo supports PP regrind delivered to Chakan only.')
  if(follow==='supplier'||a.intent==='withdraw'||/cannot supply|not (?:available|providing|sending|delivering|shipping)|isn't (?:available|sending)|stopped|without|drop |backed out|nahi|nahin|नाही|नहीं|unavailable|withdraw|cancel|exclude|remove|delay|बंद/.test(x)){
@@ -260,7 +285,7 @@ async function command(text){
  values.tonnes=kg/1000
  }
  if(!Object.keys(values).length)return assist(x)
- if(state.role!=='Buyer')return btn(say('A buyer can change order requirements.'),'Continue as Buyer',async()=>{await login('Buyer');await command(text)})
+ if(!manage())return btn(say('A buyer can change order requirements.'),'Continue as Buyer',async()=>{await login('Buyer');await command(text)})
  let p={...state.policy,...values}
  say((a.source==='local'?'Local parser':a.source+' model')+' · '+p.tonnes+' t · '+money(p.budget)+' · '+p.days+' days · ≤ '+p.limit+'%'+(p.split?' · Split lots':' · Whole lots'))
  return change('policy',p,true)

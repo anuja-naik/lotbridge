@@ -8,7 +8,7 @@ from engine import seed, solve, rescue, Policy
 from pydantic import BaseModel, ConfigDict
 from typing import Literal
 
-roles={'Buyer':{'policy','toggle','buyer','issue'},'Seller':{'add'},'Quality':{'review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'reset'}}
+roles={'Buyer':{'policy','toggle','select','buyer','issue'},'Seller':{'add'},'Quality':{'review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'reset','select','toggle','restore','policy','add'}}
 from datetime import datetime, timezone
 from contextlib import closing, contextmanager
 import hashlib
@@ -79,6 +79,7 @@ def interpret(prompt):
 def fresh():
     s=seed()
     s['lots']['B']['name']='Aditya Plant'
+    s['required']=[]
     return s
 
 def install(app,transition,pdf):
@@ -104,9 +105,24 @@ def install(app,transition,pdf):
                 if body.get('version')!=s['version']:raise HTTPException(409,'Refresh the order first')
                 if action=='toggle' and not s['lots'].get(data.get('key'),{}).get('online'):
                     raise HTTPException(409,'Already unavailable')
+                if action=='restore':
+                    if data.get('key') not in s['lots'] or s['lots'][data['key']]['online']:
+                        raise HTTPException(409,'Choose an offline supplier')
+                    action='toggle'
                 if action=='policy':data=Policy(**data).model_dump()
                 version=s['version']
-                if action=='retest':
+                if action=='select':
+                    keys=data.get('keys')
+                    if s.get('issued'):
+                        raise HTTPException(409,'Issued RFQs lock the order')
+                    if not isinstance(keys,list) or len(keys)>15 or any(not isinstance(k,str) or k not in s['lots'] for k in keys):
+                        raise HTTPException(422,'Choose registered lot IDs')
+                    s['required']=sorted(set(keys))
+                    s['approvals']=[]
+                    label='Required lots '+', '.join(s['required']) if keys else 'Automatic allocation restored'
+                    s['events'].insert(0,dict(time=datetime.now(timezone.utc).isoformat(),event=label))
+                    s['events']=s['events'][:80]
+                elif action=='retest':
                     lot=s['lots'].get(data.get('key'))
                     if not lot or lot['reviewed'] or s.get('issued'):
                         raise HTTPException(409,'Select a pending report before issue')
@@ -116,11 +132,15 @@ def install(app,transition,pdf):
                 else:
                     if action=='review' and s['lots'].get(data.get('key'),{}).get('retest'):
                         raise HTTPException(409,'Provide a new listing with replacement evidence')
+                    if action in ('toggle','fail') and data.get('key') in s.get('required',[]):
+                        s['required'].remove(data['key'])
                     s=fresh() if action=='reset' else transition(s,action,data)
                 s['version']=version+1
                 if s['events']:s['events'][0]['role']=role
             result=solve(s)
             plan=next(iter(result['plans']),None)
+            if action=='select' and s['required'] and not plan and not body.get('preview'):
+                raise HTTPException(409,'Selection has no feasible allocation. Preview another set.')
             if action not in ('login','read') and not body.get('preview'):
                 item['state']=s
             return dict(token=token,role=role,**s,**result,rescue=rescue(s,plan))

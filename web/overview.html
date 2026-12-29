@@ -1,51 +1,30 @@
 <!doctype html>
-<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LotBridge | Recycled material procurement</title>
-<meta name="description" content="Compare quality evidence, delivered costs and testing decisions for recycled material lots. Try a simulated procurement order in Pune.">
-<link rel="stylesheet" href="landing.css"></head>
-<body>
-<header><a class="brand" href="/"><i aria-hidden="true"></i>LotBridge</a><nav><a href="#roles">Workspaces</a><a href="#method">How it works</a></nav><a class="cta" href="/">Open workspace ↗</a></header>
-<main>
-<section class="hero">
-<div><small><b></b> Industrial by-product exchange</small>
-<h1>Which lots are<br>worth <em>buying?</em></h1>
-<p>Compare supplier reports, blend limits and delivered costs. See when one more lab test could change your order.</p>
-<div class="actions"><a class="cta" href="/">Launch AI workspace →</a><a href="workspace.html#case">▷ &nbsp;Play case study</a></div>
-</div>
-<article aria-label="Interactive ten-tonne sample">
-<div class="top"><small>Chakan plant · Pune</small><span>10 t · PP regrind</span></div>
-<img src="plant.svg" alt="Illustration of a recycling plant with arriving shipments">
-<div class="switch"><button aria-pressed="true">Buy now</button><button aria-pressed="false">Test passes</button><button aria-pressed="false">Test fails</button></div>
-<div aria-live="polite"><div class="numbers"><div><small>Delivered cost</small><strong id="cost">₹1,36,000</strong></div><div><small>Lots</small><strong id="lots">A + C</strong></div><div><small>Blend</small><strong id="blend">3.2%</strong></div></div>
-<div id="note">Reviewed reports meet the 4% blend limit.</div></div></article>
-</section>
-<section id="roles"><small>Simulated roles · Shared demo order</small><h2>Where do you want to start?</h2>
-<div class="cards">
-<a href="workspace.html#supplier"><i>↗</i><h3>Supplier</h3>Register stock and see which lots need evidence.</a>
-<a href="workspace.html#quality"><i>↗</i><h3>Quality reviewer</h3>Scan a sample report and check its measurements.</a>
-<a href="workspace.html#buyer"><i>↗</i><h3>Buyer</h3>Build a blend and compare the cost of testing.</a>
-<a href="workspace.html#operations"><i>↗</i><h3>Operations</h3>Review approvals and follow shipments through reuse.</a>
-</div></section>
-<section id="method"><small>Test before commit</small><h2>Why the cheapest offer can fail</h2>
-<p>Six tonnes from A and four from B cost ₹1,17,000. Their nominal blend is 3.6%. At B’s reported upper bound, it reaches 4.4% and exceeds the buyer’s limit. Move the slider to see when this order becomes feasible.</p>
-<label for="bound">Lot B upper bound <output id="value">8%</output></label><input id="bound" type="range" min="6" max="8" step=".1" value="8">
-<strong id="result" aria-live="polite">4.4% blend · Above limit</strong>
-<a href="workspace.html#test">Compare test outcomes →</a></section>
-</main><footer>LotBridge · WattIfWeWin · Build to Lead 2026–27<p>All suppliers, reports and orders are fictional. No purchases are sent.</p></footer>
+<html lang="en"><head><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>LotBridge · Project overview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061f20;color:#f7fbf6;font:16px/1.6 system-ui,sans-serif}main{width:min(1120px,91%);margin:auto}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:22px 0;border-bottom:1px solid #ffffff25}a{color:inherit;text-decoration:none;font-weight:650}a:hover{color:#ccff73}.cta{background:#ccff73;color:#082522;padding:10px 18px;border-radius:40px}.cta:hover{background:white;color:#082522}small,summary{color:#ccff73;font-weight:600}small{font:600 12px monospace;letter-spacing:1px}h1,h2,h3{letter-spacing:-.05em;line-height:1.07;margin:15px 0}h1{font-size:clamp(39px,5.2vw,72px)}h2{font-size:clamp(28px,4vw,45px)}p,li{color:#bfd5ce}section{padding:52px 0;border-bottom:1px solid #ffffff25}.case{display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:center}.card,details{background:#103734;border:1px solid #ffffff25;padding:22px;border-radius:18px}img{width:100%;border-radius:13px;display:block}button{color:inherit;background:#062927;border:none;flex:1;padding:11px;border-radius:10px;cursor:pointer;font-weight:600}[aria-pressed=true]{background:#ccff73;color:#082522}output{font-size:clamp(30px,4vw,48px);font-weight:700;letter-spacing:-2px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:24px}.cards a:hover{border-color:#ccff73;transform:translateY(-4px)}.cards a{transition:.25s}.cards p{font-size:14px}details{margin:10px 0}summary{cursor:pointer}footer{padding-bottom:55px}#description{min-height:76px}@media(max-width:760px){.case{grid-template-columns:1fr;gap:22px}section{padding:30px 0}nav{gap:5px}}
+</style></head><body><main>
+<header><a href="/">← LotBridge</a><small>PROJECT OVERVIEW</small><a class=cta href="studio.html?role=Buyer">Open buyer demo ↗</a></header>
+<section class=case><div><small>BUILD TO LEAD 2026–27 · PICT PUNE</small><h1>Is one more lab test worth ₹2,000?</h1>
+<p>A processor in Chakan needs 10 tonnes of recycled polypropylene with no more than 4% impurities. The cheapest offer could push the blend over that limit.</p>
+<p>LotBridge helps industrial buyers and recyclers compare supplier evidence, transport costs and test outcomes before requesting quotes.</p>
+<a href="https://youtu.be/YWZL3Csw5BY">Watch the original walkthrough ↗</a></div>
+<div class=card><img src="supply-1.webp" alt="Illustration of turquoise PP regrind"><nav aria-label="Compare outcomes"><button aria-pressed=true>Buy now</button><button aria-pressed=false>Test passes</button><button aria-pressed=false>Test fails</button></nav>
+<output id=amount>₹1,36,000</output><p id=description>Lots A and C meet the limit using upper impurity bounds. This is the baseline delivered cost.</p>
+<small>ILLUSTRATIVE CASE · SYNTHETIC DATA</small></div></section>
+<section><small>ONE ORDER · FIVE DEMO ROLES</small><h2>Follow a lot from listing to reuse</h2>
+<div class=cards>
+<a class=card href="studio.html?role=Seller"><small>01 ↗</small><h3>Seller</h3><p>Register PP stock, add a picture and attach quality evidence.</p></a>
+<a class=card href="studio.html?role=Buyer"><small>02 ↗</small><h3>Buyer</h3><p>Choose lots and compare delivered costs against your requirements.</p></a>
+<a class=card href="studio.html?role=Quality"><small>03 ↗</small><h3>Quality</h3><p>Review evidence and simulate a test before signing off.</p></a>
+<a class=card href="studio.html?role=Operations"><small>04 ↗</small><h3>Operations</h3><p>After buyer approval and mock RFQs, track shipments through reuse.</p></a>
+<a class=card href="studio.html?role=Admin"><small>05 ↗</small><h3>Admin</h3><p>Manage availability, inspect activity or restore the demo.</p></a></div></section>
+<section><small>ENGINEERING</small><h2>How decisions are made</h2>
+<details open><summary>Evidence and allocation</summary><p>Report IDs, methods, units, age and review status determine eligibility. The SciPy mixed-integer solver combines eligible lots under quantity, impurity, delivery and budget constraints. Delivered cost includes material, haulage, handling and paid tests.</p></details>
+<details><summary>Assistant and human approval</summary><p>Try “Tell me about Aditya Plant” or “Aditya ka plant maal nahi bhej raha”. The assistant uses order records, local rules and optional configured language models. Proposed changes require confirmation. Quality and buyer approvals precede mock RFQs.</p></details>
+<details><summary>Architecture and limits</summary><p>The browser runs on Vercel. FastAPI on Render handles optimization and demo sessions using SQLite or configured PostgreSQL. Role switching is open for evaluation. Images are illustrative unless uploaded. No real trades, plant monitoring or independent lab verification take place.</p></details>
+</section><footer><div>WattIfWeWin · PICT Pune<p>Harsh Takalkar · Frontend and backend<br>Anuja Naik · ML and decision engine</p></div><a href="https://github.com/anuja-naik/lotbridge">Source and setup ↗</a></footer></main>
 <script>
-if(/^#lot-[A-J]$/.test(location.hash))location.replace('workspace.html'+location.hash)
-const get=id=>document.getElementById(id)
-const cases=[['₹1,36,000','A + C','3.2%',get('note').textContent],['₹1,19,000','A + B','3.6%','Save ₹17,000 after the ₹2,000 test fee.'],['₹1,38,000','A + C','3.2%','Fallback arrives on day four. The test fee still applies.']]
-const buttons=document.querySelectorAll('button')
-buttons.forEach((button,i)=>button.onclick=()=>{
- buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
- ;['cost','lots','blend','note'].forEach((id,j)=>get(id).textContent=cases[i][j])
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)get('cost').animate([{transform:'translateY(5px)'},{transform:'translateY(0)'}],250)
-})
-get('bound').oninput=e=>{
- const b=+e.target.value
- get('value').textContent=b+'%'
- get('result').textContent=((12+4*b)/10).toFixed(2)+'% blend · '+(b<=7?'Within limit':'Above limit')
- get('result').style.color=b<=7?'#126348':'#a13722'
-}
+const amount=document.querySelector('output'),desc=document.querySelector('#description')
+const cases=[[amount.textContent,desc.textContent],['₹1,19,000','A and B qualify after a favourable result. Including the test fee, that saves ₹17,000 against buying now.'],['₹1,38,000','B fails. A and C remain available, but the test adds ₹2,000 to the baseline.']]
+document.querySelectorAll('button').forEach((b,i,list)=>b.onclick=()=>{list.forEach(x=>x.setAttribute('aria-pressed',x===b));[amount.textContent,desc.textContent]=cases[i]})
 </script></body></html>

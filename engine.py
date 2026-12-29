@@ -85,6 +85,7 @@ def enumerate_whole(s):
         plans, blocked = [], []
         for n in range(1,len(pool)+1):
             for keys in combinations(pool,n):
+                if not set(s.get("required",())).issubset(keys): continue
                 if sum(lots[k]["qty"] for k in keys)!=p.tonnes: continue
                 def blend(field):
                     return sum(lots[k]["qty"]*lots[k][field]
@@ -115,7 +116,7 @@ def optimal(s, mode=None):
     mode = mode or p.mode
     stock = {k:l for k,l in s["lots"].items() if screen(k,l,p,s["elapsed"])[0]=="Eligible"}
     n = len(stock)
-    if not n: return None
+    if not n or not set(s.get("required",())).issubset(stock): return None
     def col(key): return np.array([l[key] for l in stock.values()])
     cap = col("qty")
     minimum = col("minimum") if p.split else cap
@@ -130,7 +131,11 @@ def optimal(s, mode=None):
     add(np.r_[np.ones(n),np.zeros(n+1)],p.tonnes,p.tonnes)
     add(np.r_[upper,np.zeros(n+1)],higher=p.limit*p.tonnes)
     add(costs,higher=p.budget-s["paid"])
-    for i in range(n):
+    for i,key in enumerate(stock):
+        if key in s.get("required",()):
+            include=np.zeros(2*n+1)
+            include[i]=1
+            add(include,lower=1)
         unit=np.zeros(2*n+1)
         unit[i]=1
         unit[n+i]=-cap[i]

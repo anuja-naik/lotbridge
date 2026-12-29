@@ -57,3 +57,30 @@ class Studio(unittest.TestCase):
         assert request('retest',quality,1).json()['lots']['K']['retest']
         assert request('review',quality,2).status_code==409
         assert 'K' not in request('read',call('Buyer'),0).json()['lots']
+
+    def test_selected_lots(self):
+        c=TestClient(app)
+        s=c.post('/api/studio/login',json={'role':'Admin'}).json()
+        def act(action,data,preview=False,status=200):
+            r=c.post('/api/studio/'+action,headers={'X-Demo':s['token']},json=dict(version=s['version'],preview=preview,data=data))
+            self.assertEqual(r.status_code,status,r.text[:120])
+            if not preview and status==200:s.update(r.json())
+            return r.json()
+        for role in ['Quality','Buyer','Seller','Operations','Admin']:
+            s.update(c.post('/api/studio/login',headers={'X-Demo':s['token']},json={'role':role}).json())
+            self.assertEqual(s['role'],role)
+        self.assertFalse(act('select',{'keys':['D']},True)['plans'])
+        act('select',{'keys':['B']},status=409)
+        act('select',{'keys':['unknown']},status=422)
+        self.assertEqual(act('read',{})['plans'][0]['keys'],['A','C'])
+        self.assertTrue(all('J' in p['keys'] for p in act('select',{'keys':['J']})['plans']))
+        self.assertIn('J',s['plans'][0]['keys'])
+        act('toggle',{'key':'J'})
+        self.assertFalse(s['required'])
+        act('restore',{'key':'J'})
+        self.assertTrue(s['lots']['J']['online'])
+        act('policy',dict(s['policy'],split=True))
+        self.assertIn('G',act('select',{'keys':['G']})['plans'][0]['keys'])
+        act('reset',{})
+        self.assertFalse(s.get('required'))
+        self.assertEqual(s['plans'][0]['cost'],136000)
