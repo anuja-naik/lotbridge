@@ -117,6 +117,7 @@ function updateFloor(s){
  for(const [k,l] of lots){
  const status=s.role==='Operations'?(s.shipment[k]||(p?.keys.includes(k)?'Planned':'Idle')):!l.online?'Offline':!l.reviewed?'Review':p?.keys.includes(k)?'Selected':'Listed'
  let b=btn(ledger,'',()=>lot(popup('Lot '+k),k))
+ if(p?.keys.includes(k))b.className='allocated'
  add(b,'b',k);add(b,'span',l.city);add(b,'em',status)
  }}
  const quality=s.role==='Quality',stock=s.role==='Seller',delivery=s.role==='Operations'

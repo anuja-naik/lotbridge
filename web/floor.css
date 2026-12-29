@@ -85,3 +85,7 @@ button:focus-visible{outline:3px solid #45cdb6;outline-offset:3px}
 #subtitle,#process h2,#callout h3{color:var(--lime)}
 #world.focused{cursor:zoom-out}
 @media(max-width:700px){#world .stationPin{font-size:10px;padding:4px 6px}.stationPin:before{display:none}}
+#headline{background:var(--card);padding:10px 12px;border-radius:12px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+#ledger em{background:var(--soft);color:var(--mut)}
+#ledger .allocated em{background:var(--lime);color:#102e24}
+@media(max-width:700px){#headline{width:fit-content}}
