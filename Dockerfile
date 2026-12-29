@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr &
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd -m bridge && mkdir /data && chown bridge /data
 COPY web web
-COPY app.py engine.py evidence.py ./
+COPY app.py engine.py evidence.py studio.py ./
 ENV LOT_DB=/data/lotbridge.db PYTHONDONTWRITEBYTECODE=1
 USER bridge
 EXPOSE 8000

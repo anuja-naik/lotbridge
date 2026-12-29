@@ -223,4 +223,7 @@ def pdf(s,k):
     page.save()
     return Response(stream.getvalue(),media_type="application/pdf")
 
+from studio import install
+install(app,transition,pdf)
+
 app.mount("/",StaticFiles(directory="web",html=True))

@@ -1,0 +1,21 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
+const els={}
+function item(){return {value:'',style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},close(){},showModal(){}}}
+const ctx={document:{getElementById:id=>els[id]??=item(),createElement:item},window:{addEventListener(){}},sessionStorage:{},requestAnimationFrame:f=>f(),ResizeObserver:class{observe(){}},fetch:(url,options)=>fetch((process.env.BASE||'http://127.0.0.1:8000')+url,options)}
+const run=s=>vm.runInNewContext(s,ctx)
+run(fs.readFileSync('web/studio-v5.js','utf8'))
+;(async()=>{
+await run("login('Buyer')")
+for(let s of ['10 tonnes, 4%, ₹140000, 4 days','मला १० टन ४% ४ दिवस १४०००० बजेट','10 tonne 1.4 lakh 4 days']){
+ await run('command('+JSON.stringify(s)+')')
+ assert.match(els.feed.children.at(-1).textContent,/Preview/)
+}
+await run("login('Quality')")
+await run("change('pass',{key:'B'})")
+await run("login('Buyer')")
+for(let s of ['Aditya cha plant maal pathavnar nahi','Aditya ka plant maal nahi bhej raha','आदित्य माल पाठवणार नाही','Aditya unavailable']){
+ await run('command('+JSON.stringify(s)+')')
+ assert.match(els.feed.children.at(-1).textContent,/1,38,000/)
+}
+console.log('Studio controller checks passed')
+})()
