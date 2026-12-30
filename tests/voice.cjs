@@ -1,11 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const elements={},sent=[],sessions=[]
 const $=id=>elements[id]??={value:'',classList:{toggle(){}},focus(){},select(){}}
-$('lang').options=['English','Hindi','मराठी','Hinglish','Mixed'].map(textContent=>({textContent}))
-Object.defineProperty($('lang'),'value',{get(){return ['en-IN','hi-IN','mr-IN','hi-IN','mr-IN'][this.selectedIndex]}})
+$('lang').options=['Auto','English','Hindi','मराठी','Hinglish','Mixed'].map(textContent=>({textContent}))
+Object.defineProperty($('lang'),'value',{get(){return ['auto','en-IN','hi-IN','mr-IN','hi-IN','mr-IN'][this.selectedIndex]}})
 let restart=null
 const context={$,state:{lots:{}},busy:false,localStorage:{},panel(){},guard:f=>f(),command:x=>sent.push(x),
- setTimeout:f=>restart=f,clearTimeout:()=>restart=null,window:{SpeechRecognition:class{
+ setTimeout:f=>restart=f,clearTimeout:()=>restart=null,window:{addEventListener(){},SpeechRecognition:class{
  start(){sessions.push(this)}
  abort(){this.onend()}
  }}}
@@ -14,6 +14,8 @@ const speak=()=>$('mic').onclick()
 const phrase=(transcript,confidence=.95,isFinal=true)=>Object.assign([{transcript,confidence}],{isFinal})
 const listen=(...results)=>sessions.at(-1).onresult({results})
 const submit=()=>$('compose').onsubmit({preventDefault(){},submitter:$('sendVoice')})
+assert.equal($('lang').selectedIndex,0)
+$('voiceLang').onchange({target:{selectedIndex:3}})
 $('speakNow').onclick()
 assert.equal(sessions[0].lang,'mr-IN')
 assert.equal(sessions[0].continuous,true)
@@ -43,7 +45,7 @@ listen(phrase('मला दोन टन'),phrase('माल पाहिजे
 submit()
 assert.equal(sent.at(-1),'मला दहा टन माल पाहिजे')
 assert.equal(sent.length,2)
-$('voiceLang').onchange({target:{selectedIndex:0}})
+$('voiceLang').onchange({target:{selectedIndex:1}})
 speak();listen(phrase('Malad turn Mala pahije'));submit()
 assert.equal(sent.length,2)
 speak();listen(phrase('Show my order'));$('cancelVoice').onclick()
@@ -52,4 +54,43 @@ assert.equal($('input').value,'')
 speak();sessions.at(-1).onerror({error:'not-allowed'})
 assert.equal(restart,null)
 assert.equal($('mic').disabled,false)
-console.log('Voice draft checks passed')
+speak();listen(phrase('Show my order'))
+assert.equal($('mic').disabled,false)
+speak()
+assert.equal(restart,null)
+assert.equal(sent.length,2)
+assert.equal($('input').value,'Show my order')
+submit()
+assert.equal(sent.length,3)
+;(async()=>{
+ $('voiceLang').onchange({target:{selectedIndex:0}})
+ let stopped=0,uploads=0
+ const stream={getTracks:()=>[{stop(){stopped++}}]}
+ context.navigator={mediaDevices:{getUserMedia:async()=>stream}}
+ context.AbortController=AbortController
+ context.Blob=Blob
+ context.window.OfflineAudioContext=class{}
+ context.window.MediaRecorder=context.MediaRecorder=class{
+   start(){this.state='recording'}
+   stop(){this.state='inactive';queueMicrotask(()=>this.onstop())}
+ }
+ context.recognizeNote=async()=>{uploads++;return {language:'mr',text:'मला दहा टन माल पाहिजे'}}
+ await speak()
+ assert.equal($('mic').disabled,false)
+ assert.equal($('sendVoice').disabled,true)
+ assert.equal(uploads,0)
+ speak()
+ assert.ok(stopped>0)
+ await new Promise(setImmediate)
+ assert.equal(sent.length,3)
+ assert.equal(uploads,1)
+ assert.equal($('input').value,'मला दहा टन माल पाहिजे')
+ submit()
+ assert.equal(sent.length,4)
+ await speak();$('cancelVoice').onclick();await new Promise(setImmediate)
+ assert.equal(uploads,1)
+ const bytes=context.voiceWav(new Float32Array(16000))
+ assert.equal(bytes.byteLength,32044)
+ assert.equal(new DataView(bytes).getUint32(24,true),16000)
+ console.log('Manual stop, auto detection draft and discard checks passed')
+})()

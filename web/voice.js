@@ -8,24 +8,29 @@ function installDictation(){
  const tell=msg=>{hint.textContent=msg;hint.hidden=!msg}
  function sync(index){
    quick.selectedIndex=language.selectedIndex=index
-   try{localStorage.lotSpeech=String(index)}catch{}
-   input.lang=language.value
+   input.lang=index?language.value:'en-IN'
+   $('autoNote').hidden=index!==0
+   if(!draft&&!input.value)tell(index?'':'Auto · When you stop, Gemini transcribes the audio. Review before sending.')
  }
- let saved
- try{saved=Number(localStorage.lotSpeech)}catch{}
- sync(Number.isInteger(saved)&&saved>=0&&saved<language.options.length?saved:2)
+ sync(0)
  function update(){
-   mic.disabled=!!draft
-   mic.classList.toggle('active',!!draft)
-   mic.textContent=draft?'● Listening':'◉ Speak'
+   mic.disabled=!!draft?.processing
+   language.disabled=!!draft
+   send.disabled=!!draft?.auto
+   input.readOnly=!!draft?.auto
+   mic.classList.toggle('active',!!draft&&!draft.processing)
+   mic.textContent=draft?.processing?'Transcribing…':draft?'■ Stop listening':'◉ Speak'
    cancel.hidden=!draft
    $('attach').disabled=!!draft
-   send.textContent=draft?'Send & stop ↑':'Send ↑'
+   send.textContent=draft&&!draft.auto?'Send & stop ↑':'Send ↑'
  }
  function end(){
    clearTimeout(restart)
-   const old=engine
+   const old=engine,active=draft
    engine=null;draft=null
+   active?.controller?.abort()
+   if(active?.recorder?.state==='recording')try{active.recorder.stop()}catch{}
+   active?.stream?.getTracks().forEach(t=>t.stop())
    try{old?.abort()}catch{}
    update()
  }
@@ -57,7 +62,7 @@ function installDictation(){
        weak=false
        for(const item of results.slice(offset)){
          let best=item[0]
-         if(language.selectedIndex===2&&!/[\u0900-\u097F]/.test(best.transcript)){
+         if(language.selectedIndex===3&&!/[\u0900-\u097F]/.test(best.transcript)){
            best=Array.from(item).find(a=>/[\u0900-\u097F]/.test(a.transcript))||best
          }
          words.push(best.transcript.trim())
@@ -89,13 +94,72 @@ function installDictation(){
      r.start()
    }catch{fail('Could not start voice input. Check microphone permission or type your request.')}
  }
+ // Record locally until explicit stop. Never run a procurement command from transcription.
+ async function capture(session){
+   try{
+     const stream=await navigator.mediaDevices.getUserMedia({audio:true})
+     if(draft!==session){stream.getTracks().forEach(t=>t.stop());return}
+     session.stream=stream
+     const recorder=session.recorder=new MediaRecorder(stream)
+     const chunks=[]
+     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+     recorder.onerror=()=>{if(draft===session)fail('Recording interrupted. Please try again.')}
+     recorder.onstop=async()=>{
+       if(session!==draft)return
+       if(!session.processing)return fail('Microphone disconnected. Please record again.')
+       try{
+         const blob=new Blob(chunks,{type:recorder.mimeType})
+         const result=await recognizeNote(blob,session.controller.signal)
+         if(session!==draft)return
+         const text=[session.original.trim(),result.text].filter(Boolean).join(' ')
+         if(text.length>1200)return fail('Voice note too long. Please use a shorter request.')
+         if(!clearSpeech(result.text,0))return fail(retry())
+         end()
+         input.value=text
+         input.lang=result.language.startsWith('mr')?'mr-IN':result.language.startsWith('hi')?'hi-IN':'en-IN'
+         const names={mr:'मराठी',hi:'हिन्दी',en:'English','mr-en':'Marathi + English','hi-en':'Hinglish'}
+         tell((names[result.language]||'Auto')+' · Check your words before pressing Send.')
+       }catch(e){
+         if(session===draft)fail(e.userMessage||'Could not transcribe. Select a language or type instead.')
+       }
+     }
+     recorder.start(1000)
+     tell('Listening · Tap Stop to transcribe with Gemini. Discard cancels without uploading.')
+     update()
+   }catch(e){
+     if(session===draft)fail(e.name==='NotAllowedError'?'Allow microphone access and try again.':'Microphone unavailable. Select a language or type.')
+   }
+ }
+ function stopDraft(){
+   if(!draft||draft.processing)return
+   if(draft.auto){
+     if(!draft.recorder){discard();return}
+     draft.processing=true;update()
+     tell('Microphone off · Detecting language and transcribing…')
+     try{draft.recorder.stop()}catch{return fail(retry())}
+     draft.stream.getTracks().forEach(t=>t.stop())
+     return
+   }
+   const unclear=(!draft.heard&&!draft.edited)||(draft.weak&&draft.heard===input.value)
+   end()
+   if(unclear||!clearSpeech(input.value,language.selectedIndex)){
+     rejected=input.value.trim();tell(retry());input.focus();input.select()
+   }else tell('Microphone off · Review your words and press Send.')
+ }
  function start(){
    if(!state||busy||draft)return
-   if(!SR)return tell('Voice input unavailable here. Use keyboard dictation or type your request.')
+   const auto=language.selectedIndex===0
+   if(auto&&(!window.MediaRecorder||!window.OfflineAudioContext||!navigator.mediaDevices?.getUserMedia))return tell('Auto unavailable here. Select English, Hindi or Marathi and tap Speak.')
+   if(!auto&&!SR)return tell('Voice input unavailable here. Use keyboard dictation or type your request.')
    window.speechSynthesis?.cancel()
    rejected=null
-   draft={original:input.value,count:0,weak:false,pastWeak:false,heard:''}
+   draft={auto,original:input.value,count:0,weak:false,pastWeak:false,heard:''}
    review=true;update()
+   if(auto){
+     draft.controller=new AbortController()
+     tell('Waiting for microphone access…')
+     return capture(draft)
+   }
    tell('Listening · '+language.options[language.selectedIndex].textContent+' · Only Send & stop submits your words.')
    begin()
  }
@@ -115,7 +179,7 @@ function installDictation(){
  cancel.onclick=discard
  $('compose').onsubmit=e=>{
    e.preventDefault()
-   if(busy)return
+   if(busy||draft?.auto)return
    if((draft||review)&&e.submitter!==send)return
    const value=input.value.trim()
    const unclear=draft&&(!draft.heard&&!draft.edited||draft.weak&&draft.heard===input.value)
@@ -136,17 +200,52 @@ function installDictation(){
    }
  }
  // A failed transcription is replaced, not concatenated, on retry.
- mic.onclick=()=>{if(busy||draft)return;if(review&&SR&&input.value.trim()===rejected)input.value='';start()}
+ mic.onclick=()=>{
+   if(draft)return stopDraft()
+   if(busy)return
+   if(review&&input.value.trim()===rejected)input.value=''
+   return start()
+ }
+ window.addEventListener('pagehide',discard)
  return {discard,reset(){discard();input.value='';review=false;tell('')}}
 }
 
 function clearSpeech(raw,index){
  const x=raw.trim().toLowerCase().replace(/[०-९]/g,c=>c.charCodeAt(0)-2406)
  if(!x||x.length>1200)return false
- if(index===2&&!/[\u0900-\u097F]/.test(x)&&! /^\d+$/.test(x))return false
+ if(index===3&&!/[\u0900-\u097F]/.test(x)&&! /^\d+$/.test(x))return false
  if(/^(?:\d+|[a-o]|undo|cancel|help|test|rfq|map|market|inventory|budget|cost|history|मदत|चाचणी|नकाशा)[.!?]*$/.test(x))return true
  if(/(?:\d+|दहा|दस|एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|बारा|पंधरा|वीस|दहा|daha|ten|twelve)\s*(?:टन|किलो|टक्के|रुपये|लाख|ton|kg|t\b|%|percent|days?|दिवस|दिन)/.test(x))return true
  if(/माल|पुरवठ|खरेदी|पुरवठादार|अहवाल|बजेट|किंमत|खर्च|गुणवत्ता|चाचणी|लॉट|उपलब्ध|पाठव|नकाशा|मागणी|तुलना|साठा|कंपनी|प्लांट|भाव|प्लास्टिक|डिलिव्हरी|सप्लायर|योजना|ऑर्डर|रिपोर्ट|चालान|भेज|सामान|कीमत|खरीद|मात्रा/.test(x))return true
  if(typeof state!=='undefined'&&state?.lots&&Object.values(state.lots).some(l=>x.includes(l.name.toLowerCase().split(' ')[0])))return true
  return /\b(?:lots?|pp|plastic|polypropylene|supply|suppliers?|materials?|inventory|orders?|purchase|buy|sell|shipments?|deliver\w*|impurit\w*|quality|freight|costs?|prices?|stock|tonnes?|plans?|reports?|certificate|evidence|budget|quotes?|rfqs?|recycl\w*|circularity|procurement|test\w*|dispatched|received|accepted|reused|rejected|delay\w*|available|unavailable|routes?|maps?|history|audit|rescue|surplus|marketplace|approv\w*|stress|compare|split|transport|maal|kimat|kharcha|bhej|pathav\w*)\b/.test(x)
+}
+
+// Normalize Chrome WebM and Safari MP4 to mono PCM, below the deployment request limit.
+async function recognizeNote(blob,signal){
+ const buffer=await blob.arrayBuffer()
+ const decoder=new OfflineAudioContext(1,1,16000)
+ const pcm=await decoder.decodeAudioData(buffer)
+ const samples=pcm.getChannelData(0)
+ if(samples.length<3200)throw {userMessage:'I didn’t catch that. Please speak again.'}
+ const parts=[]
+ const count=Math.ceil(samples.length/1760000),size=Math.ceil(samples.length/count)
+ for(let i=0;i<samples.length;i+=size){
+   const signalTimeout=AbortSignal.timeout(35000)
+   const response=await fetch('/api/voice-note',{method:'POST',headers:{'Content-Type':'audio/wav','X-Demo':token},
+     signal:AbortSignal.any?AbortSignal.any([signal,signalTimeout]):signal,body:voiceWav(samples.subarray(i,i+size))})
+   const data=await response.json()
+   if(!response.ok)throw {userMessage:data.detail}
+   parts.push(data)
+ }
+ return {text:parts.map(p=>p.text).join(' '),language:parts[0].language}
+}
+function voiceWav(samples){
+ const bytes=new ArrayBuffer(44+samples.length*2),v=new DataView(bytes)
+ const put=(i,s)=>{for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j))}
+ const u32=(i,n)=>v.setUint32(i,n,true),u16=(i,n)=>v.setUint16(i,n,true)
+ put(0,'RIFF');u32(4,bytes.byteLength-8);put(8,'WAVEfmt ');u32(16,16);u16(20,1);u16(22,1)
+ u32(24,16000);u32(28,32000);u16(32,2);u16(34,16);put(36,'data');u32(40,samples.length*2)
+ samples.forEach((x,i)=>v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,x))*32767),true))
+ return bytes
 }

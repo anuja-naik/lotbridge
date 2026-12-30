@@ -20,7 +20,7 @@ function say(text,user=false){
  if(!user)panel()
  let d=document.createElement('div');d.className=user?'mine':'bubble';d.textContent=text;feed.append(d)
  requestAnimationFrame(scrollReply)
- if(voice&&!user&&window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=$('lang').value;speechSynthesis.speak(u)}
+ if(voice&&!user&&window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=$('lang').value==='auto'?(/[अ-ह]/.test(text)?$('input').lang:'en-IN'):$('lang').value;speechSynthesis.speak(u)}
  return d
 }
 async function api(action,body={}){
