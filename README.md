@@ -166,7 +166,7 @@ flowchart LR
     UI --> Scene["Local 3D supply network · SVG"]
 ```
 
-The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. Open **3D supply map** in Buyer or **Route overview** in Operations. Drag to rotate, focus on the plan or inspect a supplier. The scene uses illustrative positions and quoted distances. It requires no external tiles or driving service. Run `node tests/network.cjs` to check the renderer.
+The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. Open **3D supply map** in Buyer or **Route overview** in Operations. Drag to rotate, focus on the plan or inspect a supplier. The terrain uses exaggerated elevation and approximate demo sites. Allocation arcs are not driving directions. Vercel builds a local snapshot from [Mapzen terrain](https://www.mapzen.com/blog/elevation/), [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). For local terrain, run `cd web && npm install --prefix /tmp/lb-atlas --ignore-scripts @mapbox/vector-tile@1.3.1 pbf@3.2.1 && NODE_PATH=/tmp/lb-atlas/node_modules node atlas.cjs` before serving. Without these assets only the location overlay is available. Run `node tests/network.cjs` to check the renderer.
 
 ### State and traceability
 

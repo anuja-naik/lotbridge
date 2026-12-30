@@ -20,3 +20,7 @@
 @keyframes lbTravel{to{stroke-dashoffset:-36}}
 .lbStill .lbFlow{animation:none}
 @media(max-width:580px){.lbTools,.lbInfo{padding:8px;gap:5px}.lbScene button{padding:7px}.lbTools small,.lbTools strong,.lbInfo select{flex-basis:100%}.lbScene .lbPin{padding:4px;font-size:11px;min-width:26px}}
+.lbWorld>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lbCredit{position:absolute;bottom:0;right:0;padding:3px 6px;background:#092b2bd9;color:white!important;font:10px/1.2 system-ui;text-decoration:none}
+.lbScene .lbPin{white-space:nowrap;max-width:100%;box-shadow:0 2px 7px #06252366}
+.lbScene .lbChosen{outline-color:#115951}

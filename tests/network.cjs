@@ -5,12 +5,13 @@ global.ResizeObserver=class{observe(){}disconnect(){}}
 global.Option=class{}
 global.cancelAnimationFrame=()=>{}
 global.document={createElement:()=>({style:{},setAttribute(){},offsetWidth:44,offsetHeight:30})}
+require('../web/relief.js')
 require('../web/network.js')
 for(const width of [310,1024]){
  const parts={},buttons=[{},{},{},{},{}]
  const root={classList:{add(){},toggle(){},remove(){}},querySelectorAll:()=>buttons,
  querySelector:s=>parts[s]??={add(){},clientWidth:width,clientHeight:410,append(p){this.nodes.push(p)},replaceChildren(){this.nodes=[]}}}
- const lots=Object.fromEntries(Array.from('ABCDEFGHIJKLMNO',k=>[k,{city:'Site '+k,name:'Plant '+k,km:10,days:2,qty:6}]))
+ const lots=Object.fromEntries(Array.from('ABCDEFGHIJKLMNO',k=>[k,{city:k==='A'?'Chakan':k==='C'?'Talegaon':'Pimpri',name:'Plant '+k,km:10,days:2,qty:6}]))
  let clicked
  const scene=window.supplyScene(root,{lots},{q:{A:6,C:4}},k=>clicked=k)
  const pins=()=>parts['.lbPins'].nodes
@@ -23,7 +24,7 @@ for(const width of [310,1024]){
  parts.select.value='O'
  parts.select.onchange()
  assert.equal(pins().length,16)
- assert.match(parts['.lbInfo div'].textContent,/Site O/)
+ assert.match(parts['.lbInfo div'].textContent,/Pimpri/)
  parts['.lbInfo button'].onclick()
  assert.equal(clicked,'O')
  const before=parts.svg.innerHTML
