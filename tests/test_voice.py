@@ -20,12 +20,14 @@ class SpeechTest(unittest.TestCase):
         self.assertEqual(c.post(url,content=audio).status_code,401)
         self.assertEqual(c.post(url,headers=h,content=b'bad').status_code,422)
         post.assert_not_called()
-        def result(clear):
+        def result(clear,wrapper=lambda obj:obj):
             reply=MagicMock()
-            text=json.dumps(dict(language='mr',text='मला दहा टन माल पाहिजे',clear=clear))
+            text=json.dumps(wrapper(dict(language='mr',text='मला दहा टन माल पाहिजे',clear=clear)))
             reply.__enter__.return_value.read.return_value=json.dumps({'candidates':[{'content':{'parts':[{'text':text}]}}]}).encode()
             return reply
-        post.side_effect=[result(True),result(False)]
+        post.side_effect=[result(True),result(False),result(True,lambda obj:[obj]),result(False,lambda obj:None)]
+        self.assertEqual(c.post(url,headers=h,content=audio).json()['language'],'mr')
+        self.assertEqual(c.post(url,headers=h,content=audio).status_code,422)
         self.assertEqual(c.post(url,headers=h,content=audio).json()['language'],'mr')
         self.assertEqual(c.post(url,headers=h,content=audio).status_code,422)
         s=c.post('/api/studio/read',headers={'X-Demo':state['token']},json={}).json()
