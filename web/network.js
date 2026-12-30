@@ -3,7 +3,8 @@ window.supplyScene = function (root, state, plan, inspect, selected) {
   const lots = state.lots, keys = Object.keys(lots), q = plan?.q || {}
   const cities={Chakan:[73.84,18.755],Bhosari:[73.85,18.63],Talegaon:[73.68,18.73],Ranjangaon:[74.23,18.75],Pirangut:[73.68,18.51],Pimpri:[73.8,18.62],Hinjawadi:[73.74,18.59],Kurkumbh:[74.57,18.39],Moshi:[73.86,18.67],Pune:[73.8567,18.52]}
   const coords=k=>k==='J'&&lots[k].city==='Talegaon'?[73.65,18.71]:cities[Object.keys(cities).find(n=>n.toLowerCase()===lots[k].city?.trim().toLowerCase())]
-  let angle = -.09, tilt = .65, zoom = 1, focus = false, paused = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const startAngle=root.clientWidth<530?-.98:-.09
+  let angle = startAngle, tilt = .65, zoom = 1, focus = false, paused = matchMedia('(prefers-reduced-motion: reduce)').matches
   let current = selected || keys.find(k=>q[k]) || keys[0]
   root.innerHTML = `<div class="lbTools"><strong>PUNE  /  3D SUPPLY NETWORK</strong>
     <button data-mode>Focus plan</button><button data-play></button><button data-wide>Expand</button></div>
@@ -50,7 +51,7 @@ window.supplyScene = function (root, state, plan, inspect, selected) {
   root.onkeydown=e=>{if(e.key==='Escape'&&root.classList.contains('lbWide')){e.preventDefault();expand(false)}}
   const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
   const ops=[()=>angle-=.36,()=>angle+=.36,()=>zoom=Math.max(.7,zoom-.4),()=>zoom=Math.min(4,zoom+.4),
-    ()=>{angle=-.09;tilt=.65;zoom=1}]
+    ()=>{angle=startAngle;tilt=.65;zoom=1}]
   root.querySelectorAll('.lbWorld + div button').forEach((b,i)=>b.onclick=()=>{ops[i]();draw()})
   let drag, frame
   world.onpointerdown=e=>{
@@ -90,7 +91,7 @@ window.supplyScene = function (root, state, plan, inspect, selected) {
     const center=turn((sites.find(o=>o.k===current)||sites[0]).pos)
     const bias=Math.min(1,Math.max(0,zoom-1))
     const mx=mid(X)*(1-bias)+center[0]*bias,my=mid(Y)*(1-bias)+center[1]*bias
-    const rise=m=>Math.min(72,Math.max(-16,(m-515)*scale*.046*Math.sqrt(1-tilt*tilt)))
+    const rise=m=>Math.min(72,Math.max(-16,(m-515)*Math.min(3,scale)*.022*Math.sqrt(1-tilt*tilt)))
     function project(pos){
       const [u,v]=turn(pos)
       return [w/2+(u-mx)*scale,h/2+(v-my)*tilt*scale-(atlas?rise(atlas.height(...pos)):0)]
@@ -99,6 +100,10 @@ window.supplyScene = function (root, state, plan, inspect, selected) {
     let out=''
     const hub=project(sites[0].pos)
     const used=[[w-32,31,32,31],[w/2,h-8,w/2,10]]
+    for(const site of sites){
+      const [x,y]=project(site.pos)
+      used.push([x,y,6,6])
+    }
     pins.replaceChildren()
     for(const {k,pos} of sites){
       if(!k||(!q[k]&&k!==current))continue
