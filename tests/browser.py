@@ -68,7 +68,9 @@ with sync_playwright() as driver:
 
 # Real browser smoke across each supported presentation width.
 with sync_playwright() as driver:
-    browser=driver.chromium.launch()
+    import os
+    name=os.getenv('LB_BROWSER','chromium')
+    browser=(driver.chromium.launch(channel=name) if name in ('msedge','chrome') else getattr(driver,name).launch())
     for w,h in [(375,812),(390,844),(768,1024),(1024,768),(1366,768),(1440,900),(1920,1080)]:
         page=browser.new_page(viewport={'width':w,'height':h})
         for path in ('/','/overview.html','/voice-check.html','/studio.html?role=Buyer'):
@@ -82,5 +84,6 @@ with sync_playwright() as driver:
                 page.get_by_role('button',name='3D supply map').click()
                 expect(page.locator('#network')).to_be_visible()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(path,w)
+        print(name, w, h, 'layout and studio smoke passed',flush=True)
         page.close()
     browser.close()

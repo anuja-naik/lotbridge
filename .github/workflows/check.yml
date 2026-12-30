@@ -17,6 +17,26 @@ jobs:
       - run: |
           python -m uvicorn app:app --port 8000 &
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/ >/dev/null
+          node tests/network.cjs
+          node tests/voice.cjs
           node tests/ui.cjs
           node tests/studio.cjs
           python tests/browser.py
+
+  layouts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit, chrome, msedge]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium ${{ matrix.browser }}
+      - run: |
+          python -m uvicorn app:app --port 8000 &
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/ >/dev/null
+          LB_BROWSER=${{ matrix.browser }} python tests/browser.py

@@ -1,4 +1,5 @@
 """Inspect up to three pages of a small structured report. No server file storage."""
+import os
 import hashlib
 import re
 import subprocess
@@ -48,7 +49,7 @@ def extract(data):
                     image.save(output,format="PNG")
                     try:
                         text=subprocess.run(["tesseract","stdin","stdout","--psm","6"],
-                            input=output.getvalue(),capture_output=True,timeout=7,check=True).stdout.decode()
+                            input=output.getvalue(),capture_output=True,timeout=12,check=True,env={**os.environ,"OMP_THREAD_LIMIT":"1"}).stdout.decode()
                         source="Tesseract OCR"
                     except (OSError,subprocess.SubprocessError):
                         if not text.strip(): raise ValueError("Unreadable page")

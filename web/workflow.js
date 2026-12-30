@@ -315,7 +315,11 @@ async function automate(text){
  if(a.intent==='compare'||/^compare (?:lots? |supplier)/.test(x)&&keys.length>1)return explainLots(keys,'compare')
  if(a.intent==='inventory'||/^(inventory|stock summary)$/.test(x))return explainLots(keys,'inventory')
  if(a.intent==='blend'||/nominal.*upper|upper.*nominal|explain (?:the )?blend|why.*(?:impurity|blend limit)/.test(x))return explainBlend()
- if(a.intent==='answer'&&a.answer)return say('AI analysis · '+a.answer.slice(0,1200))
+ if(a.intent==='answer'&&a.answer){
+ const response=say('AI analysis · '+a.answer.slice(0,1200))
+ row(response,'Current solver result',summary(state))
+ return response
+ }
  if(a.intent==='stress'&&!keys.length)return outageReport([])
  if(a.intent==='history'||/audit log|recent activity/.test(x))return say(state.events.slice(0,8).map(e=>e.role+' · '+e.event).join('\n')||'No changes recorded yet.')
  if(a.intent==='rescue'||/rescue|surplus/.test(x))return say(state.rescue.filter(r=>!keys.length||keys.includes(r.key)).map(r=>r.key+' · '+r.qty+' t → '+r.buyer+' · '+r.reason).join('\n')||'No alternative reuse match for the selected supply.')

@@ -10,6 +10,7 @@ class OrderTests(unittest.TestCase):
     def test_reference(self):
         r = solve(self.s)
         self.assertEqual(r["plans"][0]["cost"],136000)
+        self.assertAlmostEqual(r["plans"][0]["upper"],3.2)
         t = r["tests"][0]
         self.assertEqual([t["yes"]["cost"],t["no"]["cost"]],[119000,138000])
         self.assertAlmostEqual(t["threshold"],100*2/19)
