@@ -118,11 +118,11 @@ $('hide').onclick=()=>panel(false)
 $('full').onclick=()=>$('assistant').classList.toggle('full')
 window.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();panel();$('input').focus()}
- if(e.key==='Escape'&&!$('modal').open&&!$('login').open){panel(false);$('locator').classList.remove('wide')}
+ if(e.key==='Escape'&&!$('modal').open&&!$('login').open){panel(false);map?.collapse()}
 })
-function showMap(force=true){
+function showMap(force=true,key){
  $('network').hidden=!force
- if(force){draw();$('network').scrollIntoView?.({behavior:'smooth',block:'center'})}
+ if(force){draw(key);$('network').scrollIntoView?.({behavior:'smooth',block:'center'})}
 }
 function title(parent,label){
  let node=document.createElement('h3');node.textContent=label;parent.append(node);return node
@@ -158,7 +158,7 @@ function render(){
 
  if(r==='Buyer'){
  metrics(['Delivered cost',p?money(p.cost):'No match'],['Demand',a.tonnes+' t'],['Max impurity',a.limit+'%'],['Delivery',p?'Day '+p.arrival:'—'])
- action('Requirements',()=>editor(a));action('Marketplace',market);action('Supply map',()=>showMap($('network').hidden))
+ action('Requirements',()=>editor(a));action('Marketplace',market);action('3D supply map',()=>showMap($('network').hidden))
  title(main,'Delivered cost breakdown')
  if(p){
  for(let [key,label] of Object.entries({material:'Material',freight:'Transport',handling:'Handling',testing:'Lab fees'}))bar(main,label,p[key],p.cost,money(p[key]))
@@ -196,8 +196,7 @@ function render(){
  action('Route overview',()=>showMap());action('Refresh order',()=>change('read'))
  title(main,'Allocation to Chakan')
  for(let k of p?.keys||[]){let l=state.lots[k];let leg=row(main,l.city+' → Chakan',p.q[k]+' t · '+l.km+' km quoted · '+l.days+' days',k)
- let output=document.createElement('small')
- btn(leg,'Road estimate',()=>routeFor(k,output));main.append(output)}
+ btn(leg,'Locate lot',()=>showMap(true,k))}
  title(aside,'Delivery milestones')
  if(!ship.length)row(aside,'Awaiting mock RFQs','Complete the quality and buyer approvals to start tracking.')
  for(let [key,status] of ship)bar(aside,'Lot '+key,1+['Quoted','Dispatched','Received','Accepted','Reused'].indexOf(status),5,status)
@@ -328,79 +327,12 @@ async function scanFile(url,f){
  if(report.upper!=='')say('Report upper bound '+report.upper+'% · Buyer blend limit '+state.policy.limit+'%. Check the full blend and evidence before approval.')
 }
 
-const coords={Chakan:[18.755,73.84],Bhosari:[18.63,73.85],Talegaon:[18.73,73.68],Ranjangaon:[18.75,74.23],Pirangut:[18.51,73.68],Pimpri:[18.62,73.8],Hinjawadi:[18.59,73.74],Kurkumbh:[18.39,74.57],Moshi:[18.67,73.86]}
-const roads=new Map()
-async function routeFor(k,output){
- const point=k==='J'?[18.71,73.65]:coords[state.lots[k].city]
- if(!Array.isArray(point)){output.textContent='Site coordinates unavailable';return}
- output.textContent='Requesting route…'
- try{
- const id=point.join()
- if(!roads.has(id)){
- const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+point[1]+','+point[0]+';73.875,18.782?overview=simplified&geometries=geojson',{signal:AbortSignal.timeout(7000)})
- const route=(await r.json()).routes[0]
- if(!route.geometry.coordinates.length)throw Error()
- roads.set(id,route)
- }
- const road=roads.get(id)
- output.textContent=(road.distance/1000).toFixed(1)+' km · '+Math.round(road.duration/60)+' min drive · OSRM estimate only'
- draw()
- }catch{output.textContent='Routing offline · quoted distance retained'}
+function draw(key){
+ const root=$('locator')
+ if(!state||$('network').hidden||!root.clientWidth)return
+ map?.destroy()
+ map=window.supplyScene(root,state,plan(state),inspectLot,key)
 }
-
-let zoom=0
-function draw(){
- let el=$('map'),p=plan(state),buyer=[18.782,73.875]
- el.replaceChildren()
- if($('network').hidden||!el.clientWidth)return
- let W=el.clientWidth,H=el.clientHeight
- function xy([lat,lon]){
- return [(lon+180)/360,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2]
- }
- let sites=Object.entries(state.lots).map(([k,l])=>({k,l,pos:k==='J'?[18.71,73.65]:coords[l.city]})).filter(v=>Array.isArray(v.pos))
- let shown=zoom?sites.filter(v=>p?.keys.includes(v.k)):sites
- let pts=[buyer,...shown.map(v=>v.pos)].map(xy),xs=pts.map(v=>v[0]),ys=pts.map(v=>v[1])
- let cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2
- let scale=Math.min(2**13*256,(W-72)/(Math.max(...xs)-Math.min(...xs)||.00001),(H-126)/(Math.max(...ys)-Math.min(...ys)||.00001))
- if(scale<=0)return
- let z=Math.floor(Math.log2(scale/256)),size=scale/2**z,left=cx*scale-W/2,top=cy*scale-H/2
- function project(pos){let [a,b]=xy(pos);return [a*scale-left,b*scale-top+6]}
- let loaded=0
- let note=document.createElement('small');note.className='mapnote';note.textContent='Pune district · coordinate view'
- for(let i=Math.floor(left/size);i<=(left+W)/size;i++)for(let j=Math.floor((top-6)/size);j<=(top+H)/size;j++){
- let tile=new Image();tile.alt='';tile.className='tile';tile.style.cssText='left:'+(i*size-left)+'px;top:'+(j*size-top+6)+'px;width:'+(size+1)+'px;height:'+(size+1)+'px'
- tile.onload=()=>{tile.style.opacity='.7';if(++loaded)note.textContent='Pune district · site map'}
- tile.src='https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';el.append(tile)
- }
- let [bx,by]=project(buyer),paths=''
- function pin(x,y,label,title,color,fn){
- let n=btn(el,label,fn);n.className='pin';n.style.cssText='left:'+x+'px;top:'+y+'px;background:'+color;n.title=title;n.setAttribute('aria-label',title)
- }
- let occupied=[[bx,by]]
- for(let {k,l,pos} of sites.sort((a,b)=>Number(!!p?.keys.includes(b.k))-Number(!!p?.keys.includes(a.k)))){
- let [x,y]=project(pos),selected=p?.keys.includes(k)
- if(x<9||x>W-9||y<12||y>H-10)continue
- let ox=x,oy=y
- for(let n=1;n<=55&&occupied.some(([a,b])=>Math.hypot(x-a,y-b)<31);n++){
- x=Math.max(16,Math.min(W-16,ox+Math.cos(n*2.4)*16*Math.sqrt(n)))
- y=Math.max(46,Math.min(H-45,oy+Math.sin(n*2.4)*16*Math.sqrt(n)))
- }
- occupied.push([x,y])
- if(x!==ox)paths+='<path stroke="#769e8d" d="M'+x+' '+y+'L'+ox+' '+oy+'"/>'
- let route=roads.get(pos.join())
- if(selected&&route){
- let points=route.geometry.coordinates.map(([lon,lat])=>project([lat,lon]).join(',')).join(' ')
- paths+='<polyline class="route" points="'+points+'" stroke="#006349" stroke-width="4" stroke-dasharray="11 4"/>'
- }else if(selected)paths+='<path class="route" stroke="#006349" stroke-width="4" stroke-dasharray="9 5" d="M'+x+' '+y+' Q'+((x+bx)/2)+' '+(y+28)+' '+bx+' '+by+'"/>'
- pin(x,y,k,l.name+' · '+l.city,!l.online?'#b63535':selected?'#006749':'#52656a',()=>lot(popup('Lot '+k),k))
- }
- el.insertAdjacentHTML('beforeend','<svg width="100%" height="100%" fill="none" aria-hidden="true">'+paths+'</svg>')
- pin(bx,by,'◆','Chakan buyer','#443cca',()=>say('Chakan plant · '+summary(state)))
- el.append(note)
-}
-$('focusMap').onclick=()=>{zoom=1-zoom;$('focusMap').textContent=zoom?'All sites':'Focus plan';draw()}
-$('expand').onclick=()=>{let w=$('map').parentNode.classList.toggle('wide');$('expand').textContent=w?'Collapse':'⛶ Expand';draw()}
-new ResizeObserver(()=>{if(state)draw()}).observe($('map'))
 setupDevice()
 const selectedRole=new URLSearchParams(window.location?.search).get('role')
 if(['Buyer','Seller','Quality','Operations','Admin'].includes(selectedRole)){

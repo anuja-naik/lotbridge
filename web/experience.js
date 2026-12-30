@@ -25,7 +25,7 @@ function network(){
   }).join('')
   const lines=Array.from({length:23},(_,i)=>`<path d="M-60 ${95+i*9} Q30 ${66+i*8} 80 ${8+i*9} T206 ${-86+i*6} M450 ${460+i*5} Q500 ${320+i*6} 630 ${306+i*8} T835 ${224+i*6}" stroke="#75ad93" opacity=".15"/>`).join('')
   return `<div class="network">
-    <div class="row maphead"><span><i class="live"></i> PUNE CLUSTER</span><div class="flex">${btn('Road map','roadMap()','','mapbutton')}${btn(paused?'Play routes':'Pause routes','pauseMap(this)','','mapbutton')}</div></div>
+    <div class="row maphead"><span><i class="live"></i> PUNE CLUSTER</span><div class="flex">${btn('3D network','roadMap()','','mapbutton')}${btn(paused?'Play routes':'Pause routes','pauseMap(this)','','mapbutton')}</div></div>
     <svg class="${paused?'paused':''}" id="routes" viewBox="0 0 760 440" aria-label="Schematic showing selected routes to Chakan">
     <defs><pattern id="mesh" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#7eafa5" opacity=".27"/></pattern></defs>
     <rect width="760" height="440" fill="url(#mesh)"/>${lines}${roads}
@@ -210,57 +210,10 @@ async function playCase(index,auto=true){
   if(index<4&&auto)window.caseTimer=setTimeout(()=>{if($('modal').open)playCase(index+1)},5500)
 }
 
-// Fictional site coordinates [longitude, latitude]. No browser geolocation.
-const sites=[[73.805,18.764],[73.85,18.63],[73.674,18.737],[74.24,18.76],[73.69,18.51],[73.8,18.63],[73.733,18.59],[74.58,18.4],[73.85,18.67],[73.691,18.72]]
-const hub=[73.864,18.755]
 function roadMap(){
-  modal('Pune · geographic view',`<p>Show synthetic site coordinates on OpenStreetMap. Map tiles are requested from OpenStreetMap. Road estimates use the public OSRM demo service on demand. New lots without coordinates stay on the schematic.</p>
-    ${btn('Show geographic map','drawRoads()','MapPin','primary')}`)
-}
-function drawRoads(){
-  modal('Pune · geographic view',`<div id="geo"></div>
-    <p>Select a pin to request a road estimate. Straight lines show allocations. Road estimates do not overwrite procurement quotes or lead times.</p>
-    <div id="roadstatus">Green pins are selected. White pins are other sample lots.</div>`)
-  $('modal').classList.add('cinema')
-  const el=$('geo'), w=el.clientWidth,h=el.clientHeight
-  const z=w>580?10:9
-  function tile([x,y]){
-    return [(x+180)/360*2**z,(1-Math.asinh(Math.tan(y*Math.PI/180))/Math.PI)/2*2**z]
-  }
-  const [cx,cy]=tile(w>580?[74.06,18.62]:[74.09,18.62])
-  const left=cx*256-w/2,top=cy*256-h/2
-  function xy(point){const [x,y]=tile(point);return [x*256-left,y*256-top]}
-  for(let i=Math.floor(left/256);i<=Math.floor((left+w)/256);i++){
-    for(let j=Math.floor(top/256);j<=Math.floor((top+h)/256);j++)
-      el.insertAdjacentHTML('beforeend',`<img alt="" style="position:absolute;left:${256*i-left}px;top:${256*j-top}px" src="https://tile.openstreetmap.org/${z}/${i}/${j}.png">`)
-  }
-  const [x,y]=xy(hub)
-  let lines='',pins=''
-  sites.forEach((site,i)=>{
-    const k=String.fromCharCode(65+i),[a,b]=xy(site),selected=best?.q[k]
-    if(selected)lines+=`<path stroke="#166054" stroke-width="3" stroke-dasharray="6 4" class="moving" d="M${a} ${b}L${x} ${y}"/>`
-    const offset=[[0,-14],[12,0],[-14,0],[0,0],[0,0],[-12,0],[0,15],[0,0],[16,-12],[9,19]][i]
-    pins+=`<button class="pin ${selected?'primary':''}" style="left:${a+offset[0]}px;top:${b+offset[1]}px" onclick="roadEstimate(${i})">${k}</button>`
-  })
-  el.insertAdjacentHTML('beforeend',`<svg style="position:absolute;width:100%;height:100%">${lines}<path stroke="#2363bf" stroke-width="4" id="roadpath"/><circle cx="${x}" cy="${y}" fill="#2462bc" stroke="white" r="7"/></svg>${pins}
-    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`)
-  el.project=xy
-}
-let lastRoad=0
-async function roadEstimate(i){
-  if(Date.now()-lastRoad<1200)return
-  lastRoad=Date.now()
-  const k=String.fromCharCode(65+i),l=state.lots[k],el=$('geo'),panel=$('roadstatus')
-  const label=k+' · '+l.city+' · '+money(Math.round(l.haul*policy.freight/100))+' freight · '
-  panel.textContent=label+'Routing…'
-  $('roadpath').removeAttribute('d')
-  try{
-    const url='https://router.project-osrm.org/route/v1/driving/'+sites[i].join(',')+';'+hub.join(',')+'?overview=simplified&geometries=geojson'
-    const route=(await (await fetch(url,{signal:AbortSignal.timeout(5500)})).json()).routes[0]
-    if(el!==$('geo'))return
-    $('roadpath').setAttribute('d','M'+route.geometry.coordinates.map(p=>el.project(p).join(' ')).join('L'))
-    panel.textContent=label+(route.distance/1000).toFixed(1)+' km · '+Math.round(route.duration/60)+' min driving · OSRM / OSM'
-  }catch{panel.textContent=label+'Routing unavailable. Demo estimate '+l.km+' km · '+l.days+' days including handling.'}
+  modal('Pune · supply network','<div id="scene"></div>')
+  const scene=window.supplyScene($('scene'),state,best,lot)
+  $('modal').addEventListener('close',scene.destroy,{once:true})
 }
 
 function assayPanel(t){

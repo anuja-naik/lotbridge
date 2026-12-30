@@ -163,11 +163,10 @@ flowchart LR
     Proxy <--> API
     API <-->|Default| DB[(SQLite)]
     API <-->|Optional| PG[(PostgreSQL)]
-    UI -.-> Tiles["OpenStreetMap tiles"]
-    UI -.-> Routes["OSRM road estimates"]
+    UI --> Scene["Local 3D supply network · SVG"]
 ```
 
-The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. The optional road map uses fictional coordinates. Routing estimates leave the quoted freight and transit inputs unchanged.
+The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. Open **3D supply map** in Buyer or **Route overview** in Operations. Drag to rotate, focus on the plan or inspect a supplier. The scene uses illustrative positions and quoted distances. It requires no external tiles or driving service. Run `node tests/network.cjs` to check the renderer.
 
 ### State and traceability
 
@@ -356,4 +355,4 @@ The decision engine uses mathematical optimization and OCR rather than a trained
 
 ## Acknowledgements and license
 
-Built using [FastAPI](https://fastapi.tiangolo.com/), [SciPy](https://scipy.org/), [PDFium](https://pdfium.googlesource.com/pdfium/), [Tesseract](https://github.com/tesseract-ocr/tesseract), ReportLab and [Lucide](docs/LUCIDE-LICENSE). Optional mapping uses [OpenStreetMap](https://www.openstreetmap.org/copyright) and [OSRM](https://project-osrm.org/). Hosting uses Vercel and Render. All demonstration inventory and laboratory reports are synthetic. Third-party components retain their respective licenses; no project-wide open-source license is asserted here.
+Built using [FastAPI](https://fastapi.tiangolo.com/), [SciPy](https://scipy.org/), [PDFium](https://pdfium.googlesource.com/pdfium/), [Tesseract](https://github.com/tesseract-ocr/tesseract), ReportLab and [Lucide](docs/LUCIDE-LICENSE). Hosting uses Vercel and Render. All demonstration inventory and laboratory reports are synthetic. Third-party components retain their respective licenses; no project-wide open-source license is asserted here.
