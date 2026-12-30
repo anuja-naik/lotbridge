@@ -232,6 +232,13 @@ async function outageReport(ids){
  }
  return say('Supply stress test · separate scenarios, order unchanged\n'+lines.join('\n'))
 }
+function explainBlend(){
+ const p=plan(state),cap=state.policy.limit
+ const intro='Nominal is the reported impurity value. The upper bound is the conservative value used for planning. The '+cap+'% limit applies to the weighted blend. Each lot also has a 10% ceiling.'
+ if(!p)return say(intro+' No feasible blend is currently selected.')
+ const parts=p.keys.map(k=>k+': '+p.q[k]+' t × '+state.lots[k].upper+'%')
+ return say(intro+'\n'+parts.join(' + ')+'\nAcross '+state.policy.tonnes+' t, nominal impurity is '+p.nominal.toFixed(2)+'% and the upper bound is '+p.upper.toFixed(2)+'%. That leaves '+(cap-p.upper).toFixed(2)+' percentage points below the blend limit.')
+}
 function compareModes(){
  return say('Plan comparison · order unchanged\n'+Object.entries(state.modes).map(([name,p])=>name+' · '+(p?p.keys.join(' + ')+' · '+money(p.cost)+' · day '+p.arrival+' · '+p.tkm+' t·km · largest share '+p.share+'%':'No feasible plan')).join('\n'))
 }
@@ -297,6 +304,7 @@ async function automate(text){
  if(/(?:quality|screening|evidence) (?:issues|exceptions|problems)|expired reports/.test(x)||a.intent==='evidence')return explainLots(keys,'evidence')
  if(a.intent==='compare'||/^compare (?:lots? |supplier)/.test(x)&&keys.length>1)return explainLots(keys,'compare')
  if(a.intent==='inventory'||/^(inventory|stock summary)$/.test(x))return explainLots(keys,'inventory')
+ if(a.intent==='blend'||/nominal.*upper|upper.*nominal|explain (?:the )?blend|why.*(?:impurity|blend limit)/.test(x))return explainBlend()
  if(a.intent==='answer'&&a.answer)return say('AI analysis · '+a.answer.slice(0,1200))
  if(a.intent==='stress'&&!keys.length)return outageReport([])
  if(a.intent==='history'||/audit log|recent activity/.test(x))return say(state.events.slice(0,8).map(e=>e.role+' · '+e.event).join('\n')||'No changes recorded yet.')

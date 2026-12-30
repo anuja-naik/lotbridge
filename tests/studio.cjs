@@ -23,6 +23,7 @@ const ask=async text=>{
  await run('command('+JSON.stringify(text)+')')
  return els.feed.children.at(-1).textContent
 }
+assert.match(await ask('explain nominal and upper impurity'),/3.20%.*0.80 percentage points/)
 const beforeTools=run('state.version')
 assert.match(await ask('compare lots A and C'),/Mula Plastics/)
 assert.match(await ask('compare modes'),/Resilient/)
