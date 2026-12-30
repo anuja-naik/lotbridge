@@ -273,6 +273,13 @@ async function automate(text){
  if(/metal|steel|wood|paper|\bpet\b|hdpe|मुंबई|\bto mumbai\b/.test(x))return say('This demo supports PP regrind delivered to Chakan only.')
  if(/scan.*(report|certificate)|upload.*report/.test(x)&&!/sample/.test(x)&&!sellerDraft){needFile='scan';return say('Attach a report image or PDF. I will read the first page.')}
  if(/sample report|example report/.test(x))return handleFiles([new File([await (await fetch('/sample.pdf')).blob()],'sample.pdf',{type:'application/pdf'})])
+ // Explicit quantity requests must not be misclassified as general Q&A.
+ const quantity=x.match(/^(?:मला|आम्हाला|मुझे|mala|mujhe)\s+(\d+|एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा|अकरा|बारा|तेरा|चौदा|पंधरा|वीस|दस|daha|das|ten)\s*(?:टन|टन्स|tons?|tonnes?)\s*(?:माल|मटेरियल|पीपी|maal|mal|pp)?\s*(?:पाहिजे|पाहिजेत|हवा आहे|हवे आहे|चाहिए|pahije|chahiye)[.।!]?$/u)
+ if(quantity&&!sellerDraft&&manage()){
+ const numbers={'एक':1,'दोन':2,'तीन':3,'चार':4,'पाच':5,'सहा':6,'सात':7,'आठ':8,'नऊ':9,'दहा':10,'अकरा':11,'बारा':12,'तेरा':13,'चौदा':14,'पंधरा':15,'वीस':20,'दस':10,daha:10,das:10,ten:10}
+ previousAsk=text;pending='';lastEngine='Quantity check';$('engine').textContent=lastEngine
+ return runPlan({policy:{tonnes:numbers[quantity[1]]??Number(quantity[1])}})
+ }
  const a=await interpretRequest(text)
  previousAsk=text.slice(0,220)
  const follow=pending;pending=''

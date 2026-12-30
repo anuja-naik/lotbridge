@@ -6,6 +6,9 @@ const run=s=>vm.runInNewContext(s,ctx)
 run(fs.readFileSync('web/workflow.js','utf8'))
 run(fs.readFileSync('web/control.js','utf8'))
 run(fs.readFileSync('web/mill.js','utf8'))
+els.lang={...item(),options:['English','Hindi','Marathi','Hinglish','Mixed'].map(textContent=>({textContent}))}
+els.input={...item(),focus(){},select(){}}
+run(fs.readFileSync('web/voice.js','utf8'))
 run(fs.readFileSync('web/studio-v5.js','utf8'))
 ;(async()=>{
 await run("login('Buyer')")
@@ -24,6 +27,8 @@ const ask=async text=>{
  return els.feed.children.at(-1).textContent
 }
 assert.match(await ask('explain nominal and upper impurity'),/3.20%.*0.80 percentage points/)
+assert.match(await ask('मला दहा टन माल पाहिजे.'),/Already matches/)
+assert.equal(run('state.policy.tonnes'),10)
 const beforeTools=run('state.version')
 assert.match(await ask('compare lots A and C'),/Mula Plastics/)
 assert.match(await ask('compare modes'),/Resilient/)

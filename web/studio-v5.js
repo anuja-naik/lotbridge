@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id), money=n=>'₹'+n.toLocaleString('en-IN'), feed=$('feed')
-let state,token=sessionStorage.demo||'',busy=false,voice=false,map,photo='',report={},rec,photos=JSON.parse(sessionStorage.photos||'{}')
+let state,token=sessionStorage.demo||'',busy=false,voice=false,map,photo='',report={},photos=JSON.parse(sessionStorage.photos||'{}')
 const btn=(el,label,fn)=>{let b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>guard(fn);el.append(b);return b}
 async function guard(fn){
  if(busy){if($('login').open)$('error').textContent='Please wait for the current request, then choose a role.';return}
@@ -44,7 +44,7 @@ async function change(action,data={},preview=false){
 function acceptState(s,action){
  const v=state?.version
  if(action==='plan'||action==='undo')draft=null
- if(action==='reset'||action==='login'){lastEngine='Local rules';clearTask();retryPlan=null;feed.replaceChildren()}
+ if(action==='reset'||action==='login'){dictation.reset();lastEngine='Local rules';clearTask();retryPlan=null;feed.replaceChildren()}
  if(action==='select'||action==='reset'||token&&action==='login'&&!s.events.length&&!s.version&&state?.version)draft=null
  if(action==='login'&&s.version===0&&state?.version){feed.replaceChildren();photos={};sessionStorage.removeItem('photos');report={};photo=''}
  state=s;token=s.token;
@@ -99,7 +99,7 @@ function panel(open=true){
  $('launch').hidden=open
  if(document.body)document.body.classList.toggle('asking',open)
  if(document.querySelector)for(const item of document.querySelectorAll('header,article,#launch'))item.inert=open
- if(!open){rec?.stop();window.speechSynthesis?.cancel()}
+ if(!open){dictation.discard();window.speechSynthesis?.cancel()}
  else requestAnimationFrame(scrollReply)
 }
 $('launch').onsubmit=e=>{
@@ -110,7 +110,7 @@ $('launch').onsubmit=e=>{
  if(x)guard(()=>command(x))
  else $('input').focus()
 }
-$('speakNow').onclick=()=>{if(state){panel();$('mic').click()}}
+
 $('uploadNow').onclick=()=>{if(state){panel();$('file').click()}}
 
 $('veil').onclick=()=>panel(false)
@@ -273,18 +273,7 @@ function assist(x){
  btn(d,'Edit order',()=>editor(a));btn(d,'View lots',market);btn(d,'Compare tests',test)
 }
 async function command(text){panel();return automate(text)}
-$('compose').onsubmit=e=>{e.preventDefault();let x=$('input').value;if(!busy){$('input').value='';guard(()=>command(x))}}
-$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('compose').requestSubmit()}}
-$('mic').onclick=()=>{
- if(rec)return rec.stop()
- let SR=window.SpeechRecognition||window.webkitSpeechRecognition
- if(!SR)return say('Speech recognition unavailable. Use keyboard dictation or type.')
- rec=new SR();rec.lang=$('lang').value;rec.interimResults=true
- rec.onresult=e=>{let r=e.results[0];$('input').value=r[0].transcript;if(r.isFinal)$('compose').requestSubmit()}
- rec.onerror=()=>say('Could not hear you. Check microphone access or type your request.')
- rec.onend=()=>{rec=null;$('mic').classList.remove('active');$('mic').textContent='◉ Speak'}
- rec.start();$('mic').classList.add('active');$('mic').textContent='■ Listening'
-}
+const dictation=installDictation()
 function editor(fields){
  let el=popup('Chakan requirements'),inputs={}
  let labels={price:'₹ / tonne',haul:'Haul ₹',qty:'Tonnes',nominal:'Nominal %',upper:'Upper %',age:'Report age (days)',limit:'Max impurity %',days:'Delivery days',budget:'Budget ₹',report:'Report ID',name:'Supplier',city:'Plant city',km:'Distance km',tonnes:'Tonnes',split:'Allow splitting'}
