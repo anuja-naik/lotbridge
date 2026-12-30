@@ -28,6 +28,8 @@ function installDictation(){
    clearTimeout(restart)
    const old=engine,active=draft
    engine=null;draft=null
+   clearTimeout(active?.timer)
+   clearTimeout(active?.deadline)
    active?.controller?.abort()
    if(active?.recorder?.state==='recording')try{active.recorder.stop()}catch{}
    active?.stream?.getTracks().forEach(t=>t.stop())
@@ -125,7 +127,9 @@ function installDictation(){
        }
      }
      recorder.start(1000)
-     tell('Listening · Tap Stop to transcribe with Gemini. Discard cancels without uploading.')
+     session.timer=setTimeout(()=>{if(draft===session&&!session.processing)tell('Listening · 15 seconds left. Stop to review or discard.')},105000)
+     session.deadline=setTimeout(()=>{if(draft===session&&!session.processing)stopDraft()},119000)
+     tell('Listening · 2 min maximum · Tap Stop to transcribe with Gemini. Discard cancels without uploading.')
      update()
    }catch(e){
      if(session===draft)fail(e.name==='NotAllowedError'?'Allow microphone access and try again.':'Microphone unavailable. Select a language or type.')
@@ -135,7 +139,10 @@ function installDictation(){
    if(!draft||draft.processing)return
    if(draft.auto){
      if(!draft.recorder){discard();return}
+     clearTimeout(draft.timer);clearTimeout(draft.deadline)
      draft.processing=true;update()
+     const current=draft
+     current.deadline=setTimeout(()=>{if(draft===current)fail('Transcription timed out. Select a language or type your request.')},65000)
      tell('Microphone off · Detecting language and transcribing…')
      try{draft.recorder.stop()}catch{return fail(retry())}
      draft.stream.getTracks().forEach(t=>t.stop())
@@ -230,15 +237,20 @@ async function recognizeNote(blob,signal){
  const samples=pcm.getChannelData(0)
  if(samples.length<3200)throw {userMessage:'I didn’t catch that. Please speak again.'}
  const parts=[]
- const count=Math.ceil(samples.length/1760000),size=Math.ceil(samples.length/count)
+ const count=Math.ceil(samples.length/1920000),size=Math.ceil(samples.length/count)
  for(let i=0;i<samples.length;i+=size){
-   const signalTimeout=AbortSignal.timeout(35000)
-   const response=await fetch('/api/voice-note',{method:'POST',headers:{'Content-Type':'audio/wav','X-Demo':token},
-     signal:AbortSignal.any?AbortSignal.any([signal,signalTimeout]):signal,body:voiceWav(samples.subarray(i,i+size))})
+   const signalTimeout=AbortSignal.timeout?.(35000)
+   const upload=()=>fetch('/api/voice-note',{method:'POST',headers:{'Content-Type':'audio/wav','X-Demo':token},
+     signal:signalTimeout&&AbortSignal.any?AbortSignal.any([signal,signalTimeout]):signal,body:voiceWav(samples.subarray(i,i+size))})
+   let response
+   try{response=await upload()}catch(err){
+     if(signal.aborted||signalTimeout?.aborted)throw err
+     response=await upload()
+   }
    const data=await response.json().catch(()=>({detail:'Voice service returned HTTP '+response.status+'. Try again or select a language.'}))
    if(response.status===401)throw {userMessage:'Demo expired. Reopen your role to start a new session.'}
    if(response.ok&&!data.text)throw {userMessage:'No transcript received. Please try again.'}
-   if(!response.ok)throw {userMessage:data.detail}
+   if(!response.ok)throw {userMessage:(data.detail||'Voice failed.')+' Select a language for dictation or type instead.'}
    parts.push(data)
  }
  return {text:parts.map(p=>p.text).join(' '),language:parts[0].language}

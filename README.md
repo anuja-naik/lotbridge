@@ -1,6 +1,6 @@
 # LotBridge
 
-**Turn industrial surplus into verified, reusable supply.**
+**Would a ₹2,000 lab test change your ₹136,000 purchase?**
 
 **Evidence-led industrial by-product exchange**  
 Build to Lead Challenge 2026–27 · Round 2 · Team WattIfWeWin  
@@ -9,6 +9,14 @@ Harsh Takalkar and Anuja Naik · PICT Pune
 [**Open LotBridge**](https://lotbridge-alpha.vercel.app/) · [Play the five-scene case study](https://lotbridge-alpha.vercel.app/workspace.html#case) · [Try the optimizer](https://lotbridge-alpha.vercel.app/workspace.html) · [**Watch prototype demo**](https://youtu.be/YWZL3Csw5BY) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
 
 [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [URLs and API](#urls-and-api) · [Setup](#run-locally) · [Tests](#verification) · [Documentation](#project-guide)
+
+## Start with the current prototype
+
+[Open Buyer Studio](https://lotbridge-alpha.vercel.app/studio.html?role=Buyer) · [Studio guide and API](docs/STUDIO.md) · [Project overview](https://lotbridge-alpha.vercel.app/overview.html)
+
+Try “Explain why lot I is rejected.” Compare A+C against the pass and fail scenarios for B. The ₹17,000 saving depends on a passing result. The solver computes the allocation. The assistant interprets requests and explains evidence. Role switching is open for judges. Use synthetic data only.
+
+The older walkthrough and workspace links below describe the separate classic simulation. The two experiences have independent state. Production links show the deployed revision until this branch is released.
 
 ## Project overview
 
@@ -170,7 +178,7 @@ The homepage can demonstrate the reference order without a server call. The work
 
 ### State and traceability
 
-The browser stores a workspace UUID locally and sends it in the `X-Workspace` header. The backend stores one JSON record per workspace in the `spaces` table. SQLite and PostgreSQL are alternative stores. A version check prevents an older browser tab from overwriting newer changes.
+The browser stores a workspace UUID locally and sends it in the `X-Workspace` header plus a separate UUID in `X-Classic`. The backend stores one JSON record per workspace in the `spaces` table. SQLite and PostgreSQL are alternative stores. A version check prevents an older browser tab from overwriting newer changes.
 
 | Record | What it captures |
 | --- | --- |
@@ -203,11 +211,11 @@ Use the sidebar for **Shipments**, **Impact** and **Activity**. The [Vercel conf
 | GET | `/health` | Application status and version on FastAPI |
 | GET | `/case` | Independent reference plan and test comparison |
 | GET | `/sample.pdf` | Synthetic laboratory report |
-| POST | `/extract` | Raw PDF bytes, maximum 4,000,000 bytes. Returns labeled fields, extraction source and fingerprint |
+| POST | `/extract` | X-Demo required. Raw PDF bytes, maximum 4,000,000 bytes. Returns labeled fields, extraction source and fingerprint |
 | GET | `/code?url=…` | Encode a supplied HTTP or HTTPS URL as an SVG QR code |
 | POST | `/api/order/{action}` | Read, preview or update one demo workspace |
 
-Order requests use JSON and a private UUID in the `X-Workspace` header. Include the latest returned `version` for writes. For a conflict, read the current order again and review the changes before resubmitting.
+Order requests use JSON and a private UUID in the `X-Workspace` header plus a separate UUID in `X-Classic`. Include the latest returned `version` for writes. For a conflict, read the current order again and review the changes before resubmitting.
 
 | Actions | Behavior |
 | --- | --- |
@@ -221,10 +229,11 @@ With the local server running, these two requests create a temporary identifier 
 
 ```sh
 BASE=http://localhost:8000
+SECRET=$(python -c 'import uuid; print(uuid.uuid4())')
 SPACE=$(python -c 'import uuid; print(uuid.uuid4())')
-curl -fsS "$BASE/api/order/read" -H "X-Workspace: $SPACE" \
+curl -fsS "$BASE/api/order/read" -H "X-Classic: $SECRET" -H "X-Workspace: $SPACE" \
   -H 'Content-Type: application/json' -d '{}' | python -m json.tool
-curl -fsS "$BASE/api/order/scenario" -H "X-Workspace: $SPACE" \
+curl -fsS "$BASE/api/order/scenario" -H "X-Classic: $SECRET" -H "X-Workspace: $SPACE" \
   -H 'Content-Type: application/json' \
   -d '{"data":{"tonnes":10,"unavailable":["A","C"]}}' | python -m json.tool
 ```
@@ -266,7 +275,7 @@ For PostgreSQL, set `LOTBRIDGE_POSTGRES_URL` privately to a TLS-enabled connecti
 - **Backend** — build the root [Dockerfile](Dockerfile) with a writable data directory. The container reads `PORT` and defaults to 8000. See [render.yaml](render.yaml) for the service blueprint.
 - **Workspace slow to open** — check the backend health link and retry after startup. The homepage calculator remains available independently.
 - **Sample report flagged** — QC-421 targets lot K. Use a fresh browser profile if K is occupied and you want to keep your current order.
-- **Scan missing fields** — check the first page, labels and OCR installation. Review the source before accepting extracted values.
+- **Scan missing fields** — check the first three pages, labels and OCR installation. Review the source before accepting extracted values.
 
 ## Verification
 
@@ -309,7 +318,7 @@ Workspace identifiers are sent in a request header and stored locally in the bro
 
 ## Challenges, learnings and prototype boundaries
 
-The demo covers one synthetic PP regrind stream. Each processor must validate its own compatibility rules and measurement methods. The reader extracts labeled fields from the first page of PDFs up to 4 MB. A SHA-256 fingerprint helps compare source files but cannot establish laboratory authenticity.
+The demo covers one synthetic PP regrind stream. Each processor must validate its own compatibility rules and measurement methods. The reader extracts labeled fields from the first three pages of PDFs up to 4 MB. A SHA-256 fingerprint helps compare source files but cannot establish laboratory authenticity.
 
 Role shortcuts share a browser workspace. Keep its identifier private. Production use requires authenticated roles, operational validation and durable storage. The [pilot plan](docs/RESEARCH.md) describes how to measure decision time, quality errors, delivered cost and actual reuse.
 
@@ -356,3 +365,4 @@ The decision engine uses mathematical optimization and OCR rather than a trained
 ## Acknowledgements and license
 
 Built using [FastAPI](https://fastapi.tiangolo.com/), [SciPy](https://scipy.org/), [PDFium](https://pdfium.googlesource.com/pdfium/), [Tesseract](https://github.com/tesseract-ocr/tesseract), ReportLab and [Lucide](docs/LUCIDE-LICENSE). Hosting uses Vercel and Render. All demonstration inventory and laboratory reports are synthetic. Third-party components retain their respective licenses; no project-wide open-source license is asserted here.
+

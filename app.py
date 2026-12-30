@@ -120,7 +120,13 @@ def request_order(action:str,body:dict,request:Request,response:Response):
         workspace=UUID(request.headers.get("X-Workspace",""))
     except ValueError:
         raise HTTPException(422,"Workspace required")
-    return handle(workspace,action,body)
+    import hashlib
+    secret=request.headers.get('X-Classic','')
+    try:
+        if UUID(secret).version!=4:raise ValueError()
+    except ValueError:raise HTTPException(401,'Reopen the classic sandbox')
+    private_id=UUID(bytes=hashlib.sha256(workspace.bytes+UUID(secret).bytes).digest()[:16])
+    return handle(private_id,action,body)
 
 def handle(workspace:UUID,action:str,body:dict):
     require(isinstance(body.get("data",{}),dict),"Expected form data")
@@ -158,6 +164,28 @@ def handle(workspace:UUID,action:str,body:dict):
     if state.get("issued"): result["plans"][0]=plan
     return dict(**state,**result,rescue=rescue(state,plan),stress=stress(state,result))
 
+from engine import SolverUnavailable
+from fastapi.responses import JSONResponse
+
+@app.exception_handler(SolverUnavailable)
+@app.exception_handler(sqlite3.OperationalError)
+async def retry_service(request,exc):
+    return JSONResponse({"detail":"Service busy. Refresh the current order before retrying."},status_code=503,headers={"Retry-After":"3"})
+
+@app.get("/ready")
+def readiness():
+    try:
+        if os.getenv("LOTBRIDGE_POSTGRES_URL"):
+            import psycopg
+            conn=psycopg.connect(os.environ["LOTBRIDGE_POSTGRES_URL"],connect_timeout=3)
+        else:
+            conn=sqlite3.connect(db,timeout=2)
+        try:conn.execute("SELECT count(*) FROM studio_sessions").fetchone()
+        finally:conn.close()
+    except Exception:
+        return JSONResponse({"status":"database unavailable or uninitialized"},status_code=503)
+    return {"status":"ready","scope":"studio database"}
+
 @app.get("/health")
 def health():
     return {"version":"4.0","status":"ok"}
@@ -175,15 +203,18 @@ def sample():
 
 @app.post("/extract")
 async def read_report(request:Request):
+    token=request.headers.get('X-Demo','')
+    await run_in_threadpool(quota,token,'uploads',10)
     raw=bytearray()
     async for chunk in request.stream():
         raw.extend(chunk)
         if len(raw)>4_000_000:raise HTTPException(413,"Maximum 4 MB")
     if not raw.startswith(b"%PDF-"):raise HTTPException(422,"Choose a PDF")
     try:
-        return await run_in_threadpool(extract,bytes(raw))
+        result=await run_in_threadpool(extract,bytes(raw))
     except Exception:
-        raise HTTPException(422,"Cannot read page one. Use a text PDF or enable Tesseract for scans.")
+        raise HTTPException(422,"Cannot read report. Check for conflicting fields or unreadable pages.")
+    return await run_in_threadpool(remember,token,result)
 
 @app.get("/code")
 def code(url:str):
@@ -223,7 +254,7 @@ def pdf(s,k):
     page.save()
     return Response(stream.getvalue(),media_type="application/pdf")
 
-from studio import install
+from studio import install,quota,remember,session
 install(app,transition,pdf)
 
 app.mount("/",StaticFiles(directory="web",html=True))

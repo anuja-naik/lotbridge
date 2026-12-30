@@ -25,7 +25,7 @@
 @keyframes unfold{from{opacity:0;transform:translateY(-36%);filter:blur(7px)}}
 @media(max-width:759px){.stage nav{height:64px}.chapter{width:90%;top:38%}.chapter h1,.chapter h2{font-size:clamp(36px,min(11vw,8svh),66px);margin:14px 0}.chapter p{font-size:15px;max-width:70%}.caption{display:none}.veille{display:none}.veil{background:linear-gradient(180deg,#071211d9,transparent 85%,#0712119c),linear-gradient(90deg,#091a18ef,transparent 95%)}.controls .cta{padding:12px 16px}.chapter small{font-size:10px}}
 @media(max-height:520px){.chapter p,.caption{display:none}.chapter h1,.chapter h2{font-size:9svh;margin:8px 0}.stage nav{height:52px}.stage .controls{bottom:4%}}
-</style></head><body>
+</style><style>#options button{background:#e5eee9;color:#103932;transition:none}#options button[aria-pressed=true]{background:#10493d;color:white}button:focus-visible,a:focus-visible{outline:3px solid #eb9c23;outline-offset:3px}</style></head><body>
 <div id=journey><div class=stage>
 <canvas id=yard aria-hidden=true></canvas><div class=veil></div>
 <div class=wrap><nav><a class=logo href="/"><svg viewBox="0 0 36 36" fill="none" stroke="#ccff73" stroke-width="5"><path d="M3 29V17L18 8L33 17V29M11 29V21L18 17L25 21V29"/></svg>LotBridge</a><a href="#how">How it works</a><a href="#case">Test Before Commit</a><button class=cta data-open>Open studio ↗</button></nav></div>

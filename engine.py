@@ -3,6 +3,8 @@ from typing import Literal
 from itertools import combinations
 from pydantic import BaseModel, Field, model_validator
 
+class SolverUnavailable(RuntimeError): pass
+
 class Policy(BaseModel):
     mode: Literal["Economic","Resilient","Transport"] = "Economic"
     split: bool = False
@@ -153,7 +155,7 @@ def optimal(s, mode=None):
         result=milp(objective,integrality=1,bounds=Bounds(0,np.r_[cap,np.ones(n),p.tonnes]),
                     constraints=LinearConstraint(np.array(rows),lo,hi),options={"mip_rel_gap":0,"time_limit":4})
         if result.status==2: return None
-        if not result.success: raise RuntimeError(result.message)
+        if not result.success: raise SolverUnavailable()
         return np.rint(result.x).astype(int)
     if mode!="Economic":
         objective=np.r_[col("km"),np.zeros(n+1)] if mode=="Transport" else np.r_[np.zeros(2*n),1]
@@ -269,8 +271,8 @@ def rescue(s,plan):
         v[i+n]=-remaining[k]
         constraints.append(LinearConstraint(v.copy(),-np.inf,0))
     score=[-1000-int(s["lots"][k]["upper"]>s["policy"]["limit"])*10 for k,j in edges]
-    res=milp(np.r_[score,np.ones(n)],integrality=1,bounds=Bounds(0,np.r_[[remaining[k] for k,j in edges],np.ones(n)]),constraints=constraints)
-    if not res.success:return []
+    res=milp(np.r_[score,np.ones(n)],integrality=1,bounds=Bounds(0,np.r_[[remaining[k] for k,j in edges],np.ones(n)]),constraints=constraints,options={"time_limit":4})
+    if not res.success:raise SolverUnavailable()
     return [dict(key=k,buyer=buyers[j][0],limit=buyers[j][1],qty=round(float(v)),
                  reason="Above primary blend cap alone" if s["lots"][k]["upper"]>s["policy"]["limit"] else "Unallocated supply")
             for (k,j),v in zip(edges,res.x) if v>.5]

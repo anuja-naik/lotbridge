@@ -1,4 +1,5 @@
 """Database-backed isolated judge sandboxes. No production identities."""
+from starlette.concurrency import run_in_threadpool
 import os, json, secrets, time, urllib.request
 from copy import deepcopy
 from io import BytesIO
@@ -8,14 +9,14 @@ from engine import seed, solve, rescue, Policy
 from pydantic import BaseModel, ConfigDict
 from typing import Literal
 
-roles={'Buyer':{'plan','undo','policy','toggle','select','buyer','issue'},'Seller':{'add'},'Quality':{'review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'plan','undo','reset','select','toggle','restore','policy','add'}}
+roles={'Buyer':{'plan','undo','policy','toggle','select','buyer','issue'},'Seller':{'add'},'Quality':{'replace','review','retest','quality','pass','fail','inconclusive'},'Operations':{'advance'},'Admin':{'plan','undo','reset','select','toggle','restore','policy','add'}}
 from datetime import datetime, timezone
 from contextlib import closing, contextmanager
 import hashlib
 import sqlite3
 
 @contextmanager
-def session(token, role):
+def session(token, role, readonly=False):
     pg=os.getenv("LOTBRIDGE_POSTGRES_URL")
     if pg:
         import psycopg
@@ -25,12 +26,12 @@ def session(token, role):
     def execute(sql,*args):
         return db.execute(sql.replace("?","%s") if pg else sql,args)
     with closing(db),db:
-        if not pg: execute("BEGIN IMMEDIATE")
+        if not pg and not readonly: execute("BEGIN IMMEDIATE")
         execute("CREATE TABLE IF NOT EXISTS studio_sessions(id TEXT PRIMARY KEY,expires BIGINT,payload TEXT)")
         now=int(time.time())
         key=hashlib.sha256(token.encode()).hexdigest()
-        execute("DELETE FROM studio_sessions WHERE expires<=?",now)
-        row=execute("SELECT payload FROM studio_sessions WHERE id=?"+(" FOR UPDATE" if pg else ""),key).fetchone()
+        if not readonly: execute("DELETE FROM studio_sessions WHERE expires<=?",now)
+        row=execute("SELECT payload FROM studio_sessions WHERE id=? AND expires>?"+(" FOR UPDATE" if pg and not readonly else ""),key,now).fetchone()
         if row:
             item=json.loads(row[0])
         elif role:
@@ -45,7 +46,7 @@ def session(token, role):
             key=hashlib.sha256(token.encode()).hexdigest()
             item['role']=role
         yield token,item
-        if role or row[0]!=json.dumps(item):
+        if not readonly and (role or row[0]!=json.dumps(item)):
             execute("INSERT INTO studio_sessions VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET payload=EXCLUDED.payload",key,item['expires'],json.dumps(item))
 
 
@@ -102,7 +103,8 @@ Operations records delivery. Ignore unrelated requests. Snapshot: """+json.dumps
             result=Intent.model_validate_json(content)
             if result.intent=='answer' and not (result.answer or '').strip():continue
             if result.intent!='unknown':return result.model_dump(exclude_none=True)|{'source':n}
-        except Exception:
+        except Exception as exc:
+            print('Interpretation fallback',n,type(exc).__name__,flush=True)
             continue
     return {'source':'local'}
 
@@ -154,10 +156,24 @@ sounds, ambiguous fragments or unsupported languages return clear=false and empt
         raise HTTPException(503,'Voice provider did not return a readable transcript. Choose a language or type.')
 
 
+def quota(token,kind,limit):
+    with session(token,None) as (_,item):
+        now=time.time()
+        hits=[t for t in item.get(kind,[]) if now-t<60]
+        if len(hits)>=limit: raise HTTPException(429,"Please wait a minute and retry.")
+        item[kind]=hits+[now]
+
+def remember(token,result):
+    v=result['values']
+    if all(not v[k] for k in result['labels']):
+        raise HTTPException(422,"No labeled fields found on the first three pages. Use the sample format.")
+    with session(token,None) as (_,item):
+        item['scan']=v
+    return result
+
 def install(app,transition,pdf):
     @app.post('/api/voice-note')
     async def voice_note(request:Request,response:Response):
-        from starlette.concurrency import run_in_threadpool
         import wave
         response.headers['Cache-Control']='no-store'
         def authorize():
@@ -189,6 +205,9 @@ def install(app,transition,pdf):
         if action=='login' and (not isinstance(role,str) or role not in roles):
             raise HTTPException(400,'Choose a demo role')
         if action=='interpret':
+            if not isinstance(body.get('text'),str) or not 1<=len(body['text'].strip())<=1200:
+                raise HTTPException(422,'Use 1–1200 characters')
+            quota(token,'questions',24)
             with session(token,None) as (_,item):
                 snapshot=deepcopy(item['state'])
                 role=item['role']
@@ -206,7 +225,7 @@ def install(app,transition,pdf):
                 awaiting=str(body.get('awaiting',''))[:60],
                 last_question=str(body.get('last_question',''))[:220])
             return interpret(str(body.get('text',''))[:1200],context)
-        with session(token,role) as (token,item):
+        with session(token,role,readonly=action in ("read","rfq")) as (token,item):
             role=item['role']
             s=deepcopy(item['state'])
             data=body.get('data',{})
@@ -265,6 +284,23 @@ def install(app,transition,pdf):
                     label='Required lots '+', '.join(s['required']) if keys else 'Automatic allocation restored'
                     s['events'].insert(0,dict(time=datetime.now(timezone.utc).isoformat(),event=label))
                     s['events']=s['events'][:80]
+                elif action=='replace':
+                    from engine import Lot
+                    k=data.get('key')
+                    lot=s['lots'].get(k)
+                    v=item.get('scan',{})
+                    if not lot or not lot.get('retest') or s.get('issued') or v.get('linked')!=k or v.get('fingerprint')!=data.get('fingerprint'):
+                        raise HTTPException(409,'Scan replacement evidence for this pending lot')
+                    if v.get('material','').lower()!='pp regrind' or v.get('unit')!='mass%' or v.get('method')!='M1' or not v.get('lab') or v.get('age')=='' or not 0<=v['age']<=s['policy']['age']:
+                        raise HTTPException(422,'Check material, lab, date, method and units')
+                    if any(l['report']==v['report'] or l.get('fingerprint')==v['fingerprint'] for l in s['lots'].values()):
+                        raise HTTPException(409,'Use a new report')
+                    fields={f:v[f] for f in ('report','linked','lab','unit','method','date','age','upper','nominal','fingerprint')}
+                    clean=Lot(**(lot|fields)).model_dump()
+                    lot.setdefault('previous_reports',[]).append({f:lot.get(f) for f in fields})
+                    lot.update(clean,retest=False,reviewed=False)
+                    s['approvals']=[]
+                    s['events'].insert(0,dict(time=datetime.now(timezone.utc).isoformat(),event='Replaced evidence for '+k+' · '+v['report']))
                 elif action=='retest':
                     lot=s['lots'].get(data.get('key'))
                     if not lot or lot['reviewed'] or s.get('issued'):
@@ -274,9 +310,13 @@ def install(app,transition,pdf):
                     s['events']=s['events'][:80]
                 else:
                     if action=='review' and s['lots'].get(data.get('key'),{}).get('retest'):
-                        raise HTTPException(409,'Provide a new listing with replacement evidence')
+                        raise HTTPException(409,'Upload replacement evidence for this lot')
                     if action in ('toggle','fail') and data.get('key') in s.get('required',[]):
                         s['required'].remove(data['key'])
+                    if action=='add' and data.get('fingerprint'):
+                        scan=item.get('scan',{})
+                        if not scan or scan['material'].lower()!='pp regrind' or any(not isinstance(data.get(f),(int,float)) or not str(scan.get(f,'')).replace('.','',1).isdigit() for f in ('upper','nominal','age')) or any(str(data.get(f,''))!=str(scan.get(f,'')) for f in ('fingerprint','linked','report','date','lab','method','unit')) or any(float(data.get(f,-1))!=float(scan.get(f,-2)) for f in ('upper','nominal','age')):
+                            raise HTTPException(409,'Report changed. Scan it again.')
                     s=fresh() if action=='reset' else transition(s,action,data)
                 s['version']=version+1
                 if s['events']:s['events'][0]['role']=role
@@ -295,12 +335,14 @@ def install(app,transition,pdf):
                     item.pop('undo',None)
                     item.pop('undo_version',None)
                 item['state']=s
+                if action in ('reset','replace','add'):item.pop('scan',None)
             return dict(token=token,role=role,**s,**result,rescue=rescue(s,plan))
 
     @app.post('/api/studio-image')
     async def image_report(request:Request):
+        token=request.headers.get('X-Demo','')
+        await run_in_threadpool(quota,token,'uploads',10)
         from evidence import extract
-        from starlette.concurrency import run_in_threadpool
         raw=bytearray()
         async for chunk in request.stream():
             if len(raw)+len(chunk)>4000000:raise HTTPException(413,'Maximum 4 MB')
@@ -312,5 +354,6 @@ def install(app,transition,pdf):
                 out=BytesIO()
                 im.convert('RGB').save(out,'PDF',resolution=150)
                 return extract(out.getvalue())
-        try:return await run_in_threadpool(scan)
+        try:result=await run_in_threadpool(scan)
         except Exception:raise HTTPException(422,'Cannot read this image. Try a clear JPEG or PDF.')
+        return await run_in_threadpool(remember,token,result)

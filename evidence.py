@@ -1,4 +1,4 @@
-"""Extract the first page of a small structured report. No server file storage."""
+"""Inspect up to three pages of a small structured report. No server file storage."""
 import hashlib
 import re
 import subprocess
@@ -36,24 +36,34 @@ def extract(data):
     with guard:
         doc=pdfium.PdfDocument(data)
         try:
-            page=doc[0]
-            text=page.get_textpage().get_text_range()
+            pages=min(len(doc),3)
+            sections=[]
             source="PDF text"
-            if len(text.strip())<30:
-                source="Tesseract OCR"
-                image=page.render(scale=min(3,2050/max(page.get_size()))).to_pil()
-                output=io.BytesIO()
-                image.save(output,format="PNG")
-                text=subprocess.run(["tesseract","stdin","stdout","--psm","6"],
-                    input=output.getvalue(),capture_output=True,timeout=12,check=True).stdout.decode()
+            for index in range(pages):
+                page=doc[index]
+                text=page.get_textpage().get_text_range()
+                if len(text.strip())<30 or not any(label.lower() in text.lower() for label in labels.values()):
+                    image=page.render(scale=min(3,2050/max(page.get_size()))).to_pil()
+                    output=io.BytesIO()
+                    image.save(output,format="PNG")
+                    try:
+                        text=subprocess.run(["tesseract","stdin","stdout","--psm","6"],
+                            input=output.getvalue(),capture_output=True,timeout=7,check=True).stdout.decode()
+                        source="Tesseract OCR"
+                    except (OSError,subprocess.SubprocessError):
+                        if not text.strip(): raise ValueError("Unreadable page")
+                sections.append(text)
+            text="\n".join(sections)
         finally:
             doc.close()
     values={"fingerprint":hashlib.sha256(data).hexdigest()}
     for key,label in labels.items():
-        m=re.search(r"^\s*"+label+r"[ \t]*[:=][ \t]*([^\r\n]+)",text,re.I|re.M)
-        values[key]=m.group(1).strip()[:70] if m else ""
+        matches=re.findall(r"^\s*"+label+r"[ \t]*[:=][ \t]*([^\r\n]+)",text,re.I|re.M)
+        unique={v.strip() for v in matches}
+        if len(unique)>1: raise ValueError("Conflicting report fields")
+        values[key]=next(iter(unique),"")[:70]
     try:
         values["age"]=(date.today()-date.fromisoformat(values["date"])).days
     except ValueError:
         values["age"]=""
-    return dict(values=values,source=source,labels=labels)
+    return dict(pages=pages,missing=[k for k in labels if not values[k]],values=values,source=source,labels=labels)

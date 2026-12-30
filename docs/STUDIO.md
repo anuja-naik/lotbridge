@@ -1,25 +1,18 @@
-# LotBridge Studio • judge sandbox
+# Procurement Studio
 
-Serve the existing FastAPI app with one worker and open / and select Open studio. Deploy the branch to both frontend and backend together. Vercel rewrites point at the existing Render backend, so a frontend preview alone cannot run the studio. The classic workspace stays separate.
+Start the FastAPI app with one worker. Open /studio.html?role=Buyer. Studio and the classic workspace use independent synthetic orders. The public role selector deliberately lets a judge play all five roles. Studio checks the current role and revision on the server. The two-hour bearer token rotates on role change. Photos stay in the tab. Restarting ephemeral SQLite may clear data. LOTBRIDGE_POSTGRES_URL selects PostgreSQL.
 
 ## Rehearsal
 
-1. Choose Buyer. Enter “10 tonnes PP, ₹140000, 4%, 4 days”. Check the extracted values, then apply.
-2. Compare outcomes → Switch to Quality → Simulate pass → Apply change. The total changes from ₹1,36,000 to ₹1,19,000. The demo names B Aditya Plant.
-3. Switch to Buyer. Try “Aditya cha plant maal pathavnar nahi”. Confirm the ₹1,38,000 fallback. On the map, lines show allocations, not road routes. Select a marker to inspect the lot.
-4. Switch to Quality for approval, Buyer for commercial approval and mock RFQs, Operations to advance each shipment. Admin can reset the order.
-5. In a fresh sandbox use Seller → Sample report → Draft listing. Enter commercial fields. For a photograph, attach a small JPEG before creating the listing. Review K as Quality. Photos are browser tab previews and stay in session storage. A buyer reference photo opens the catalogue without visual similarity matching.
+1. Ask for 10 tonnes of PP at 4% maximum impurity for Chakan. The baseline A+C costs ₹136,000. Click B to see why A+B at 4.4% fails.
+2. Compare test scenarios. In Quality, simulate B passing. The conditional cost is ₹119,000 including the fee. Simulate loss of Aditya Plant to inspect the ₹138,000 fallback.
+3. Quality approves evidence, Buyer approves and issues mock RFQs, Operations advances individual shipments. Only simulated events are stored. Seller matches are illustrative. Admin resets the sandbox.
+4. In a fresh Seller session attach a sample report and enter commercial terms. Quality can request a retest. Upload a new uniquely numbered PP regrind report with the same lot ID in Quality and choose Replace evidence. Check the original and approve separately. The previous evidence remains in lot history. A manual listing has no independent laboratory verification.
 
-## Cost and limits
+## Boundaries and hosting
 
-No paid API is enabled. With no model configured, commands use a limited rule parser with English, Hindi, Marathi and Romanized patterns. Responses are English. Microphone input depends on browser speech recognition and may use the browser vendor's servers. Use synthetic data only. Typed input remains available. Restrict the demo to Chakan PP and verify every parsed field before applying. No real transactions. Text and CSV attachments are treated as a short command. PDF and report scans use the existing English labeled format. The map plots coordinates directly and layers OpenStreetMap tiles underneath with fictional approximate sites. A network connection is required for tiles.
+Set PRIMARY_CHAT_URL, PRIMARY_MODEL and PRIMARY_KEY for a trusted OpenAI-compatible server. SECONDARY_CHAT_URL, SECONDARY_MODEL and SECONDARY_KEY configure fallback. Without endpoints the rule parser remains available. Text prompts, text uploads and selected synthetic order fields may reach the providers. The secondary Gemini model and key also enable automatic voice transcription. Speech stops on Stop or the two-minute safety limit. Review the draft and press Send. Explicit language dictation depends on browser services. Keep credentials exclusively in backend environment settings.
 
-Optional model routing accepts OpenAI-compatible chat completions. Set PRIMARY_CHAT_URL (full endpoint), PRIMARY_MODEL and optionally PRIMARY_KEY in the backend environment. Repeat with SECONDARY_ for failover. Use trusted endpoints only. A local server on the same machine can run without any API key. Hosted Render cannot reach a laptop through localhost. Both endpoints can receive command text including text uploads. Do not expose paid endpoints on the public demo. Add access limits before enabling external providers. The default deployment has no generative model.
+POST /api/studio/login with a role. Send the returned token in X-Demo on subsequent /api/studio/{action}, /api/voice-note, /extract and /api/studio-image requests. Refresh the token after each role switch. Per sandbox per minute limits are 24 interpretations, ten scans across formats and ten voice requests. These limits cannot prevent a determined user creating new sandboxes. Readiness at /ready checks the studio table after the first session. /health is liveness only.
 
-Role selection is deliberately open for judges. Tokens rotate on role change. Two-hour sandbox state uses SQLite by default. Ephemeral disks can be cleared on restart or redeploy. Configure LOTBRIDGE_POSTGRES_URL for a managed database. This is not organization authentication. Do not upload real customer information. Keep the service single-process. Use real authentication, persistent storage, quotas, file isolation and independent authorization before any industrial pilot.
-
-## Verification
-
-Run python -m unittest discover -s tests and, with uvicorn on port 8000, node tests/studio.cjs. The controller test uses DOM stubs. Check mobile layout, microphone permissions, map tiles and provider failover separately in a real browser before filming.
-
-The landing scene is a locally rendered logistics illustration. The assistant opens with Cmd/Ctrl + K. Operations displays synthetic allocations and optional public OSRM drive estimates. Estimated routes do not modify quotes. Use trusted sample documents only.
+Vercel builds the terrain atlas with atlas.cjs. Lines represent allocations between approximate sites. A standalone frontend preview points to the deployed backend unless rewrites are changed. Test changes together on localhost. Classic order requests require X-Workspace and a separate X-Classic browser secret. Previous classic demo records remain in their original namespace. Both secrets together permit full classic simulation. No production accounts, signed lab certificates, cross-company inventory or actual trades.

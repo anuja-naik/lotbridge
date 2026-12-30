@@ -20,7 +20,7 @@ function toast(text){
   timer=setTimeout(()=>$('notice').textContent='',4400)
 }
 async function api(action,data={}){
-  const r=await fetch('/api/order/'+action,{method:'POST',signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(75000):undefined,headers:{'X-Workspace':key,'Content-Type':'application/json'},
+  const r=await fetch('/api/order/'+action,{method:'POST',signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(75000):undefined,headers:{'X-Workspace':key,'X-Classic':localStorage.classicSecret ||= crypto.randomUUID(),'Content-Type':'application/json'},
     body:JSON.stringify({version:state?.version,data})})
   if(!r.ok){
     const e=await r.json().catch(()=>({}))

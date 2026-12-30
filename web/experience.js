@@ -130,14 +130,20 @@ function reader(){
 const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 async function scanReport(file){
   const panel=$('findings')
-  panel.innerHTML='<h2>Reading page one…</h2><div class="scanner"></div>'
+  panel.innerHTML='<h2>Reading up to three pages…</h2><div class="scanner"></div>'
   try{
     if(!file)file=await (await fetch('/sample.pdf')).blob()
     if(file.size>4000000)throw Error('Use a PDF under 4 MB.')
     if(reportUrl)URL.revokeObjectURL(reportUrl)
     reportUrl=URL.createObjectURL(file)
     $('paper').innerHTML=`<object type="application/pdf" data="${reportUrl}" width="100%" height="510"><a href="${reportUrl}">Open PDF</a></object>`
-    const response=await fetch('/extract',{method:'POST',body:file})
+    if(!sessionStorage.classicScan){
+      const auth=await fetch('/api/studio/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'Quality'})})
+      if(!auth.ok)throw Error('Report reader unavailable. Try again later.')
+      sessionStorage.classicScan=(await auth.json()).token
+    }
+    const response=await fetch('/extract',{method:'POST',headers:{'X-Demo':sessionStorage.classicScan},body:file})
+    if(response.status===401)sessionStorage.removeItem('classicScan')
     const data=await response.json()
     if(!response.ok)throw Error(data.detail)
     const v=data.values

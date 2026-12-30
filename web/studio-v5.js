@@ -76,7 +76,7 @@ function lot(el,k){
  }
  if(state.role==='Buyer'&&l.online&&!state.issued)btn(r,'Exclude',()=>{$('modal').close();return runPlan({offline:[k]})})
  if(state.role==='Quality'&&!l.reviewed&&!l.retest){
- btn(r,'Review '+l.report,()=>{let parent=popup('Lot '+k+' · '+l.report);row(parent,l.name,l.lab+' · '+l.method+' · '+l.unit);row(parent,'Reported range',l.nominal+'–'+l.upper+'%');btn(parent,'Accept evidence',()=>change('review',{key:k}));btn(parent,'Request retest',()=>change('retest',{key:k}))})
+ btn(r,'Review '+l.report,()=>{let parent=popup('Lot '+k+' · '+l.report);row(parent,l.name,l.lab+' · '+l.method+' · '+l.unit);row(parent,'Evidence source',l.fingerprint?'Scanned fields · verify original':'Manual demo fields · unverified');row(parent,'Reported range',l.nominal+'–'+l.upper+'%');btn(parent,'Accept evidence',()=>change('review',{key:k}));btn(parent,'Request retest',()=>change('retest',{key:k}))})
  }
 }
 function market(){
@@ -300,7 +300,7 @@ $('file').onchange=()=>guard(async()=>{
  await handleFiles(files)
 })
 async function scanFile(url,f){
- let r=await fetch(url,{method:'POST',body:f}),j=await r.json()
+ let r=await fetch(url,{method:'POST',headers:{'X-Demo':token},body:f}),j=await r.json()
  if(!r.ok)throw Error(j.detail)
  report=j.values
  if(state.role==='Quality'){
@@ -309,6 +309,11 @@ async function scanFile(url,f){
  $('modal').addEventListener('close',()=>URL.revokeObjectURL(doc.src),{once:true})
  const info=document.createElement('div');el.append(doc,info)
  for(let [k,v] of Object.entries(report))if(k!=='fingerprint')row(info,k,String(v??'')||'Missing')
+ if(j.missing?.length)row(info,'Missing fields',j.missing.join(', '))
+ if(state.lots[report.linked]?.retest){
+ const replacement={key:report.linked,fingerprint:report.fingerprint}
+ btn(info,'Replace evidence for '+replacement.key,()=>change('replace',replacement))
+ }
  row(info,'Buyer limit',state.policy.limit+'% · Check method and lot ID before approval')
  return
  }
@@ -329,4 +334,4 @@ if(['Buyer','Seller','Quality','Operations','Admin'].includes(selectedRole)){
  guard(async()=>{try{await login(selectedRole)}catch(e){$('login').showModal();throw e}})
 }else if(token)guard(async()=>{try{await change('read')}catch{$('login').showModal()}})
 else $('login').showModal()
-function rescueView(){let el=popup('Potential reuse');state.rescue.forEach(v=>row(el,v.key+' → '+v.buyer,v.qty+' t · '+v.reason))}
+function rescueView(){let el=popup('Potential reuse · simulated buyers');state.rescue.forEach(v=>row(el,v.key+' → '+v.buyer,v.qty+' t · '+v.reason))}

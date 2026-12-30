@@ -65,3 +65,22 @@ with sync_playwright() as driver:
     expect(page.get_by_role("heading",name="Report reader")).to_be_visible()
     assert not errors, errors
     browser.close()
+
+# Real browser smoke across each supported presentation width.
+with sync_playwright() as driver:
+    browser=driver.chromium.launch()
+    for w,h in [(375,812),(390,844),(768,1024),(1024,768),(1366,768),(1440,900),(1920,1080)]:
+        page=browser.new_page(viewport={'width':w,'height':h})
+        for path in ('/','/overview.html','/voice-check.html','/studio.html?role=Buyer'):
+            page.goto('http://127.0.0.1:8000'+path)
+            if 'studio' in path:
+                expect(page.locator('#headline')).to_have_text('Procurement overview',timeout=15000)
+                expect(page.locator('#voiceLang')).to_have_value('auto')
+                page.get_by_role('button',name='Marketplace',exact=True).click()
+                expect(page.locator('#modal')).to_be_visible()
+                page.locator('#close').click()
+                page.get_by_role('button',name='3D supply map').click()
+                expect(page.locator('#network')).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),(path,w)
+        page.close()
+    browser.close()

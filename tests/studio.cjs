@@ -30,6 +30,10 @@ assert.match(await ask('explain nominal and upper impurity'),/3.20%.*0.80 percen
 assert.match(await ask('मला दहा टन माल पाहिजे.'),/Already matches/)
 assert.equal(run('state.policy.tonnes'),10)
 const beforeTools=run('state.version')
+for(const q of ['I need -10 tonnes','I need -4% impurity','−३ टन','10 to 20 tonnes','0 tonnes','do not remove lot A']){
+ assert.match(await ask(q),/No changes made/)
+ assert.equal(run('state.version'),beforeTools)
+}
 assert.match(await ask('compare lots A and C'),/Mula Plastics/)
 assert.match(await ask('compare modes'),/Resilient/)
 assert.match(await ask('stress test'),/Without Deccan Polymers/)

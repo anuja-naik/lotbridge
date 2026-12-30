@@ -185,12 +185,12 @@ async function handleFiles(files){
  }
  if(!image&&!/\.pdf$/i.test(f.name))throw Error('Attach a PDF or material image.')
  if(!seller)return scanFile(image?'/api/studio-image':'/extract',f)
- $('signal').textContent='Extracting the first page…'
- const r=await fetch(image?'/api/studio-image':'/extract',{method:'POST',body:f})
- if(!r.ok)throw Error('Cannot read the report. Use a clear PDF or JPEG.')
+ $('signal').textContent='Extracting up to three pages…'
+ const r=await fetch(image?'/api/studio-image':'/extract',{method:'POST',headers:{'X-Demo':token},body:f})
+ if(!r.ok)throw Error((await r.json()).detail||'Cannot read the report.')
  const {values:v}=await r.json()
  if(!/\bPP\b|polypropylene/i.test(v.material)||v.method!=='M1'||v.unit!=='mass%')return say('Please supply a PP report showing method M1 and unit mass%. I could not verify these fields.')
- if(!v.report||!v.linked||v.nominal===''||v.upper===''||v.age===''||v.age<0)return say('Report incomplete. Check ID, lot, date and both impurity values on page one.')
+ if(!v.report||!v.linked||v.nominal===''||v.upper===''||v.age===''||v.age<0)return say('Report incomplete. Check ID, lot, date and both impurity values in the first three pages.')
  const {material,...fields}=v
  evidence=fields
  }
@@ -267,11 +267,14 @@ async function automate(text){
  const x=text.trim().toLowerCase().replace(/[०-९]/g,c=>c.charCodeAt(0)-2406).replace(/(\d),(?=\d)/g,'$1')
  if(!x)return
  say(text,true)
+ if(x.length>1200)return say('Use at most 1,200 characters. No changes made.')
+ if(/[−–-]\s*(?:₹\s*)?(?:\d|\.\d)/u.test(x.replace(/\bqc-\d+\b/g,''))||/\d\s*(?:to|or|–|-)\s*\d/.test(x))return say('Check the sign or range. Give one non-negative value per field. No changes made.')
+ if(/(?:do not|don’t|don't|never)\b|करू नका|मत करो/.test(x))return say('No changes made. Please state the desired action separately.')
  if(/^(cancel|stop|cancel draft|start over)$/.test(x)){clearTask();retryPlan=null;return say('Draft cleared. The order is unchanged.')}
  if(/^undo\b/.test(x)){retryPlan=null;return change('undo')}
  if(/^(reset demo|reset sandbox)$/.test(x))return state.role==='Admin'?resetDemo():say('Only Admin can reset this demo.')
  if(/metal|steel|wood|paper|\bpet\b|hdpe|मुंबई|\bto mumbai\b/.test(x))return say('This demo supports PP regrind delivered to Chakan only.')
- if(/scan.*(report|certificate)|upload.*report/.test(x)&&!/sample/.test(x)&&!sellerDraft){needFile='scan';return say('Attach a report image or PDF. I will read the first page.')}
+ if(/scan.*(report|certificate)|upload.*report/.test(x)&&!/sample/.test(x)&&!sellerDraft){needFile='scan';return say('Attach a report image or PDF. I will read up to three pages.')}
  if(/sample report|example report/.test(x))return handleFiles([new File([await (await fetch('/sample.pdf')).blob()],'sample.pdf',{type:'application/pdf'})])
  // Explicit quantity requests must not be misclassified as general Q&A.
  const quantity=x.match(/^(?:मला|आम्हाला|मुझे|mala|mujhe)\s+(\d+|एक|दोन|तीन|चार|पाच|सहा|सात|आठ|नऊ|दहा|अकरा|बारा|तेरा|चौदा|पंधरा|वीस|दस|daha|das|ten)\s*(?:टन|टन्स|tons?|tonnes?)\s*(?:माल|मटेरियल|पीपी|maal|mal|pp)?\s*(?:पाहिजे|पाहिजेत|हवा आहे|हवे आहे|चाहिए|pahije|chahiye)[.।!]?$/u)
@@ -354,6 +357,7 @@ async function automate(text){
  else if(/lowest transport|low transport|reduce transport|minimum transport/.test(x))values.mode='Transport'
  else if(/lowest cost|cheapest plan|economic mode/.test(x))values.mode='Economic'
  else if(a.intent==='policy'&&a.mode&&x.includes(a.mode.toLowerCase()))values.mode=a.mode
+ if(Object.values(values).some(v=>typeof v==='number'&&!Number.isFinite(v))||values.tonnes<=0||values.days<=0||values.budget<=0||values.limit>100)return say('Check quantity, budget, delivery days and impurity. No changes made.')
  const request={policy:values}
  if(auto)request.keys=[]
  else if(withdrawal&&!/without split/.test(x)||choosing){
