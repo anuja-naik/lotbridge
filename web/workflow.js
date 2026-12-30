@@ -1,5 +1,5 @@
 // Language models suggest fields. The session API owns permissions, allocation and writes.
-let lastLot='', sellerDraft=null, needFile='', waitingRequest='', lastEngine='Local rules'
+let previousAsk='',lastLot='', sellerDraft=null, needFile='', waitingRequest='', lastEngine='Local rules'
 const roleHint={
  Buyer:'Describe your order, choose lots or report a supplier delay…',
  Seller:'List PP stock in your own words or attach a lab report…',
@@ -13,12 +13,12 @@ function refreshPrompt(){
  $('engine').textContent=lastEngine
 }
 function clearTask(){
- sellerDraft=null;needFile='';lastLot='';waitingRequest='';pending='';photo='';report={}
+ previousAsk='';sellerDraft=null;needFile='';lastLot='';waitingRequest='';pending='';photo='';report={}
 }
 async function interpretRequest(text){
  let result={source:'local'}
  $('signal').textContent='Reading your request…'
- try{result=await api('interpret',{text,previous:lastLot,awaiting:sellerDraft?'listing':pending})}catch{}
+ try{result=await api('interpret',{text,last_question:previousAsk,previous:lastLot,awaiting:sellerDraft?'listing':pending})}catch{}
  // No automatic model downloads or credentials in browser storage.
  if(result.source==='local'&&window.LanguageModel){
  let model
@@ -197,6 +197,65 @@ async function handleFiles(files){
  sellerDraft={...sellerDraft,...evidence}
  await collectListing()
 }
+// Read tools use the same versioned state as the dashboard, never invented model figures.
+function explainLots(ids,kind){
+ const all=ids.length?ids:Object.keys(state.lots)
+ const selected=all.filter(k=>kind!=='evidence'||ids.length||state.status[k][0]!=='Eligible')
+ if(!selected.length)return say('No screening exceptions in this order.')
+ const lines=selected.sort((a,b)=>state.lots[a].price-state.lots[b].price).map(k=>{
+ const l=state.lots[k], [status,reason]=state.status[k]
+ return k+' · '+l.name+' · '+(kind==='evidence'?l.report+' · '+l.age+' days old':l.qty+' t · '+money(l.price)+'/t · '+l.days+' d')+' · ≤ '+l.upper+'% · '+status+(status!=='Eligible'?' — '+reason:'')
+ })
+ return say((kind==='evidence'?'Evidence & screening':'Supplier prices before freight and handling')+'\n'+lines.join('\n'))
+}
+function reportMovement(ids){
+ const p=plan(state)
+ const keys=ids.length?ids:p?.keys||[]
+ if(!keys.length)return say('No planned shipments. Create a feasible plan first.')
+ return say((state.issued?'Shipment status':'Planned only · no RFQs issued')+'\n'+keys.map(k=>{
+ const l=state.lots[k]
+ return k+' · '+l.name+' · '+(state.shipment[k]||(p?.q[k]?'Planned':'Outside this order'))+' · '+(p?.q[k]||0)+' t · '+l.km+' km quoted · '+l.days+' d'
+ }).join('\n'))
+}
+async function outageReport(ids){
+ if(!manage())return say('Supply simulations require Buyer or Admin.')
+ if(state.issued)return say('The issued order is locked. Shipment status is available.')
+ const base=plan(state)
+ const targets=ids.length?ids:base?.keys||[]
+ if(!targets.length)return say('Which supplier should I simulate losing?')
+ const lines=[]
+ for(const k of targets){
+ if(!state.lots[k].online){lines.push(k+' is already offline.');continue}
+ const s=await api('plan',{preview:true,data:{offline:[k]}})
+ const p=plan(s)
+ lines.push('Without '+state.lots[k].name+' · '+(p?summary(s)+(base?' · '+(p.cost>=base.cost?'+':'−')+money(Math.abs(p.cost-base.cost)):''):problem(s)))
+ }
+ return say('Supply stress test · separate scenarios, order unchanged\n'+lines.join('\n'))
+}
+function compareModes(){
+ return say('Plan comparison · order unchanged\n'+Object.entries(state.modes).map(([name,p])=>name+' · '+(p?p.keys.join(' + ')+' · '+money(p.cost)+' · day '+p.arrival+' · '+p.tkm+' t·km · largest share '+p.share+'%':'No feasible plan')).join('\n'))
+}
+function proposeUpdate(action,key,target){
+ const revision=state.version,role=state.role
+ if(action==='restore'){
+ if(role!=='Admin')return say('Only Admin can restore withdrawn supply.')
+ if(state.lots[key].online)return say('Lot '+key+' is already online.')
+ if(state.issued)return say('The issued order is locked.')
+ }else{
+ if(role!=='Operations')return say('Shipment updates require Operations.')
+ const status=state.shipment[key]
+ if(!status)return say('No shipment for lot '+key+'. A mock RFQ must be issued first.')
+ const next={Quoted:['Dispatched'],Dispatched:['Received'],Received:['Accepted','Rejected'],Accepted:['Reused']}[status]||[]
+ if(!next.includes(target))return say('Lot '+key+' is '+status+'. '+(next.length?'Next: '+next.join(' or '):'No more steps.'))
+ }
+ const label=action==='restore'?'Restore supply':'Mark '+target
+ const d=say(label+' · '+key+' · '+state.lots[key].name+'?')
+ btn(d,label,async()=>{
+ if(revision!==state.version||role!==state.role)throw Error('Order changed. Ask again.')
+ await change(action,{key,target})
+ })
+}
+
 async function automate(text){
  const x=text.trim().toLowerCase().replace(/[०-९]/g,c=>c.charCodeAt(0)-2406).replace(/(\d),(?=\d)/g,'$1')
  if(!x)return
@@ -208,8 +267,10 @@ async function automate(text){
  if(/scan.*(report|certificate)|upload.*report/.test(x)&&!/sample/.test(x)&&!sellerDraft){needFile='scan';return say('Attach a report image or PDF. I will read the first page.')}
  if(/sample report|example report/.test(x))return handleFiles([new File([await (await fetch('/sample.pdf')).blob()],'sample.pdf',{type:'application/pdf'})])
  const a=await interpretRequest(text)
+ previousAsk=text.slice(0,220)
  const follow=pending;pending=''
- if(sellerDraft||a.intent==='listing'||/^(?:add|list|register|sell)\b/.test(x)&&['Seller','Admin'].includes(state.role)||/\b(list (?:a |my |new |\d)|sell\b|selling|register (?:a |new )?lot|add (?:a |new )?(?:material|item|stock|lot)|new listing)|विकाय|बेचना/.test(x))return collectListing(text,a)
+ if(/^(?:list|show|view|display) (?:all |my |the )?(?:available |current )?(?:stock|inventory|lots|suppliers)\b/.test(x)&&!/\d/.test(x))return explainLots([],'inventory')
+ if(sellerDraft||a.intent==='listing'||/^(?:add|register|sell)\b/.test(x)&&['Seller','Admin'].includes(state.role)||/\b(list (?:a |my |new |\d)|sell\b|selling|register (?:a |new )?lot|add (?:a |new )?(?:material|item|stock|lot)|new listing)|विकाय|बेचना/.test(x))return collectListing(text,a)
  if(/(don't|do not|never|don’t)\b/.test(x))return say('No changes made.')
  if(/pending reports|need review|review queue|pending lots/.test(x)){
  const queue=Object.entries(state.lots).filter(([,l])=>!l.reviewed)
@@ -218,22 +279,36 @@ async function automate(text){
  return
  }
  const keys=identifyLots(x)
+ const inferred=Array.isArray(a.keys)?a.keys.filter(k=>Object.hasOwn(state.lots,k)):[]
+ if(!keys.length&&inferred.length&&['compare','tracking','map','evidence','supplier','test','stress'].includes(a.intent))keys.push(...new Set(inferred))
  if(keys.some(k=>!state.lots[k]))return say('That lot is not in the register. Check its ID.')
  if(keys.length===1)lastLot=keys[0]
- const withdrawal=follow==='supplier'||/cannot supply|not (?:available|providing|sending|delivering|shipping)|isn't (?:available|sending)|stopped|without|backed out|nahi|nahin|नाही|नहीं|unavailable|withdraw|exclude|drop |remove|delay|बंद/.test(x)
- const choosing=follow==='select'||/\b(select|pick|include|choose|require lot|use lot|source from|use (?:this|that|it|them)|go with)|निवड|चुनो/.test(x)
+ const hypothetical=/^(?:if |can |could |would |is |should |will |how |are |do |what |why )|[?]|what if|suppose|simulate|preview|would |compare |what happens|if we|अगर|जर /.test(x)
+ const target=x.match(/\b(dispatched|received|accepted|rejected|reused)\b/)?.[1]
+ if(!hypothetical&&(a.intent==='advance'||/^(mark|set|update|record|confirm)\b/.test(x)&&target)){
+ if(keys.length!==1)return say('Which shipment? Include a single lot ID and its new status.')
+ return proposeUpdate('advance',keys[0],target?target[0].toUpperCase()+target.slice(1):a.target)
+ }
+ if(!hypothetical&&(a.intent==='restore'||/^(restore|reactivate)\b/.test(x)))return keys.length===1?proposeUpdate('restore',keys[0]):say('Which offline lot should I restore?')
+ if(/stress test|simulate (each|every)|supplier risk/.test(x))return outageReport(keys)
+ if(/compare (?:the )?(?:plans|modes|strategies)|economic.*resilient/.test(x)||a.intent==='modes')return compareModes()
+ if(/^(?:track|shipment status|delivery status)\b/.test(x)||a.intent==='tracking')return reportMovement(keys)
+ if(/^(show |open )?(the |my )?(3d )?(supply )?map\b/.test(x)||a.intent==='map'){panel(false);return showMap(true,keys[0])}
+ if(/(?:quality|screening|evidence) (?:issues|exceptions|problems)|expired reports/.test(x)||a.intent==='evidence')return explainLots(keys,'evidence')
+ if(a.intent==='compare'||/^compare (?:lots? |supplier)/.test(x)&&keys.length>1)return explainLots(keys,'compare')
+ if(a.intent==='inventory'||/^(inventory|stock summary)$/.test(x))return explainLots(keys,'inventory')
+ if(a.intent==='answer'&&a.answer)return say('AI analysis · '+a.answer.slice(0,1200))
+ if(a.intent==='stress'&&!keys.length)return outageReport([])
+ if(a.intent==='history'||/audit log|recent activity/.test(x))return say(state.events.slice(0,8).map(e=>e.role+' · '+e.event).join('\n')||'No changes recorded yet.')
+ if(a.intent==='rescue'||/rescue|surplus/.test(x))return say(state.rescue.filter(r=>!keys.length||keys.includes(r.key)).map(r=>r.key+' · '+r.qty+' t → '+r.buyer+' · '+r.reason).join('\n')||'No alternative reuse match for the selected supply.')
+ const withdrawal=a.intent==='withdraw'||a.intent==='stress'||follow==='supplier'||/cannot supply|not (?:available|providing|sending|delivering|shipping)|isn't (?:available|sending)|stopped|without|backed out|nahi|nahin|नाही|नहीं|unavailable|withdraw|exclude|drop |remove|delay|बंद/.test(x)
+ const choosing=a.intent==='select'||follow==='select'||/\b(select|pick|include|choose|require lot|use lot|source from|use (?:this|that|it|them)|go with)|निवड|चुनो/.test(x)
  const auto=/clear picks|automatic allocation|remove (?:all )?picks|cheapest (?:plan|combination)|optimi[sz]e freely/.test(x)
- const preview=/^(?:if |can |could |would |is |should |will |how |are |do |what |why )|[?]|what if|suppose|simulate|preview|would |compare |what happens|if we|अगर|जर /.test(x)
+ const preview=a.preview===true||a.intent==='stress'||hypothetical||(!follow&&['withdraw','select'].includes(a.intent)&&!/(select|use |include|choose|exclude|withdraw|unavailable|not available|not sending|remove|nahi|नाही|नहीं)/.test(x))
  const quotes=/rfq|quote|approve (?:order|plan|quality)|quotation/.test(x)
  if(!withdrawal&&!choosing&&!auto&&quotes&&!/\d/.test(x))return prepareQuotes()
  if(/suppliers?.*(my|current|this) (order|plan)/.test(x))return assist('cost')
- if(/^(?:mark|update|set) .*(dispatched|received|accepted|reused)$/.test(x)){
- if(state.role!=='Operations')return say('Shipment updates require Operations.')
- if(keys.length!==1)return say('Which shipment? Include a single lot ID and its new status.')
- const word=x.split(' ').at(-1)
- return change('advance',{key:keys[0],target:word[0].toUpperCase()+word.slice(1)})
- }
- if(!withdrawal&&!choosing&&!auto&&/\btest\b|चाचणी|टेस्ट|बचत/.test(x))return test(keys[0])
+ if(!withdrawal&&!choosing&&!auto&&(a.intent==='test'||/\btest\b|चाचणी|टेस्ट|बचत/.test(x)))return test(keys[0])
  if(!keys.length&&a.intent==='supplier'&&Array.isArray(a.keys)&&a.keys.length===1&&state.lots[a.keys[0]]){lastLot=a.keys[0];return supplierAnswer('lot '+lastLot.toLowerCase())}
  if(!withdrawal&&!choosing&&!auto&&keys.length&&!/\d+\s*(tonne|tons|टन|%)|budget \d/.test(x)){
  for(const k of keys)supplierAnswer('lot '+k.toLowerCase())
@@ -260,6 +335,10 @@ async function automate(text){
  if(/whole lots?/.test(x))values.split=false
  if(/tomorrow|उद्या|कल तक/.test(x))values.days=1
  if(values.tonnes!=null&&!Number.isInteger(values.tonnes))return say('This demo allocates whole tonnes. Choose a multiple of 1,000 kg.')
+ if(/(?:use|choose|switch to|set|prefer|optimi[sz]e for) (?:the )?(?:resilient|diversified)/.test(x))values.mode='Resilient'
+ else if(/lowest transport|low transport|reduce transport|minimum transport/.test(x))values.mode='Transport'
+ else if(/lowest cost|cheapest plan|economic mode/.test(x))values.mode='Economic'
+ else if(a.intent==='policy'&&a.mode&&x.includes(a.mode.toLowerCase()))values.mode=a.mode
  const request={policy:values}
  if(auto)request.keys=[]
  else if(withdrawal&&!/without split/.test(x)||choosing){
@@ -302,7 +381,7 @@ async function automate(text){
  if(a.intent==='history'||/history|audit/.test(x))return historyView()
  if(a.intent==='rescue'||/rescue|surplus/.test(x))return rescueView()
  if(a.intent==='map'||/location|route|map|नकाशा/.test(x)){panel(false);return showMap()}
- if(a.intent==='tracking'||/track|shipment|dispatch/.test(x))return prepareQuotes()
+ if(/track|shipment|dispatch/.test(x))return reportMovement(keys)
  return assist(x)
 }
 

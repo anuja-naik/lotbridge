@@ -23,6 +23,14 @@ const ask=async text=>{
  await run('command('+JSON.stringify(text)+')')
  return els.feed.children.at(-1).textContent
 }
+const beforeTools=run('state.version')
+assert.match(await ask('compare lots A and C'),/Mula Plastics/)
+assert.match(await ask('compare modes'),/Resilient/)
+assert.match(await ask('stress test'),/Without Deccan Polymers/)
+assert.match(await ask('quality issues'),/Expired/)
+assert.match(await ask('track lot A'),/Planned only/)
+assert.match(await ask('mark lot A received'),/require Operations/)
+assert.equal(run('state.version'),beforeTools)
 assert.match(await ask('What is my total cost?'),/Freight/)
 assert.match(await ask('test'),/Test Before Commit/)
 assert.match(await ask('I need plastic'),/How many/)
@@ -48,6 +56,8 @@ for(let s of ['Aditya cha plant maal pathavnar nahi','Aditya ka plant maal nahi 
 }
 assert.match(await ask('prepare RFQ'),/Draft RFQ/)
 await run("login('Seller')")
+assert.match(await ask('list available stock'),/Supplier prices/)
+assert.equal(run('sellerDraft'),null)
 assert.match(await ask('List 5 tonnes from River Plastics in Pune, price 9000, haul 1500, 20 km, 2 days'),/lab PDF/)
 assert.match(await ask('sample report'),/registered for quality review/)
 assert.equal(run("state.lots.K.name"),'River Plastics')
