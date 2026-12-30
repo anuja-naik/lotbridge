@@ -6,7 +6,22 @@
 #mic.active{opacity:1;background:#cfff74;color:#0d3932}
 #compose #input{font-size:17px;line-height:1.5}
 @media(max-width:600px){#voiceLang{max-width:110px}#compose .top{gap:4px}#compose .top span{display:none}}
-</style><body><header><a href="/" class=brand><svg viewBox="0 0 36 36" fill="none" stroke="#ccff73" stroke-width="5"><path d="M3 29V17L18 8L33 17V29M11 29V21L18 17L25 21V29"/></svg>LotBridge</a><small>CHAKAN &nbsp; / &nbsp; PP REGRIND</small><span></span><a class=overview href="overview.html">Project overview ↗</a><button id=manage hidden>Manage demo</button><button id=reset hidden>Reset demo</button><button id=theme aria-label="Toggle theme">◐</button><button id=role>Demo access</button></header>
+#startup{background:#0b302f;color:#f4fff9;padding:clamp(22px,5vw,36px);border:1px solid #44786d;box-shadow:0 30px 90px #00161480}
+#startup::backdrop{background:#031d1ce6}
+#startup h2{font-size:clamp(24px,5vw,32px);line-height:1.15;margin:16px 0}
+#startup p{color:#d6ebe4;line-height:1.55}
+#startup a,#startup small{color:#cfff74}
+#startup progress{width:100%;accent-color:#cfff74;height:9px;margin:8px 0 18px}
+#startup [hidden]{display:none}
+#startup button{margin:0 14px 12px 0}
+</style><body><dialog id=startup aria-labelledby=startTitle aria-describedby=startMsg>
+<small>LOTBRIDGE / PROCUREMENT STUDIO</small>
+<h2 id=startTitle>Opening your workspace</h2>
+<p id=startMsg role=status></p>
+<progress id=startBar aria-label="Connecting to LotBridge"></progress>
+<button id=startRetry class=go hidden>Try again</button>
+<a href="overview.html" target="_blank" rel="noopener">View project overview ↗</a>
+</dialog><header><a href="/" class=brand><svg viewBox="0 0 36 36" fill="none" stroke="#ccff73" stroke-width="5"><path d="M3 29V17L18 8L33 17V29M11 29V21L18 17L25 21V29"/></svg>LotBridge</a><small>CHAKAN &nbsp; / &nbsp; PP REGRIND</small><span></span><a class=overview href="overview.html">Project overview ↗</a><button id=manage hidden>Manage demo</button><button id=reset hidden>Reset demo</button><button id=theme aria-label="Toggle theme">◐</button><button id=role>Demo access</button></header>
 <main><form id=launch><strong>✦ Ask LotBridge</strong><input id=request aria-label="Tell LotBridge what to do" placeholder="Connecting to your workspace…" maxlength=1200 disabled><button type=button id=uploadNow aria-label="Attach files">＋ File</button><select id=voiceLang aria-label="Speak in"><option value=auto>Auto</option><option value=en-IN>English</option><option value=hi-IN>हिन्दी</option><option value=mr-IN>मराठी</option><option value=hi-IN>Hinglish</option><option value=mr-IN>Marathi + English</option></select><button type=button id=speakNow aria-label="Speak">◉ Speak</button><button class=go>Ask ↗</button></form><small id=autoNote>Auto · Audio goes to Gemini for transcription when you stop. Use demo data only.</small><div id=notice role=status></div><article><div id=floor>
 <div id=left><small id=subtitle>DEMO</small><h1 id=headline>Preparing workspace…</h1><div id=metrics></div></div>
 <div id=viewport>
@@ -19,4 +34,4 @@
 <div id=veil hidden></div><section id=assistant hidden role=dialog aria-label="Ask LotBridge"><div class=drive><div class=rig></div><strong>Ask LotBridge</strong><small id=signal>Chakan · PP supply desk</small></div><div class=top><button id=full>⛶ Full screen</button><span></span><button id=hide>Close ×</button></div><div class=top><button id=enableModel hidden>Download on-device AI</button><b id=engine>Local rules</b><span></span><select id=lang aria-label="Speech language"><option value=auto>Auto</option><option value=en-IN>English</option><option value=hi-IN>हिन्दी</option><option value=mr-IN>मराठी</option><option value=hi-IN>Hinglish</option><option value=mr-IN>Marathi + English</option></select><button id=sound>Audio off</button></div>
 <div id=currentPlan></div><div id=feed aria-live=polite></div>
 <div id=quick hidden></div><form id=compose novalidate><small id=voiceHint role=status hidden></small><textarea id=input rows=2 maxlength=1200 placeholder="Ask about costs, suppliers or a change to your order…" required></textarea><div class=top><button type=button id=attach>＋ File</button><input hidden id=file multiple type=file accept="image/*,.pdf,.txt,.csv"><button type=button id=mic>◉ Speak</button><button id=cancelVoice type=button hidden>Discard</button><span></span><button id=sendVoice type=submit class=go>Send ↑</button></div></form><small id=status>Demo data only · No real orders</small></section></main><dialog id=login><button id=cancelRole hidden>Close ×</button><div class=orb></div><small>LOTBRIDGE &nbsp; / &nbsp; INTERACTIVE DEMO</small><h1>Choose your role</h1><p>Explore one simulated order across roles. Demo roles only. No identity verification. Private sandbox for two hours. Use sample data only.</p><div id=choices></div><p id=error role=status></p></dialog>
-<dialog id=modal><button id=close>Close ×</button><div id=content></div></dialog><script src=workflow.js?v=4></script><script src=control.js?v=3></script><script src=mill.js?v=6></script><script src="relief.js"></script><script src="network.js?v=3"></script><script src=voice.js?v=3></script><script src=studio-v5.js?v=15></script></body></html>
+<dialog id=modal><button id=close>Close ×</button><div id=content></div></dialog><script src=workflow.js?v=4></script><script src=control.js?v=3></script><script src=mill.js?v=6></script><script src="relief.js"></script><script src="network.js?v=3"></script><script src=voice.js?v=3></script><script src=studio-v5.js?v=16></script></body></html>

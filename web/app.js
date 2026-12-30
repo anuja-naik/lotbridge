@@ -33,6 +33,8 @@ async function act(action,data={},dest=page){
   if(working)return
   const origin=page
   working=true
+  if(!state && action==='read' && document.body && !$('main').querySelector?.('progress'))
+    $('main').innerHTML='<div class="boot" role="status"><h1>Reconnecting</h1><p>Please wait while the backend starts. Your order will open automatically.</p><progress aria-label="Reconnecting"></progress></div>'
   document.body?.classList.add('working')
   try{
     const before=best

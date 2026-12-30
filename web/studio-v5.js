@@ -24,7 +24,7 @@ function say(text,user=false){
  return d
 }
 async function api(action,body={}){
- let r=await fetch('/api/studio/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Demo':token},signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(45000):undefined,body:JSON.stringify({version:state?.version,...body})})
+ let r=await fetch('/api/studio/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Demo':token},signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(!state && ['login','read'].includes(action)?90000:45000):undefined,body:JSON.stringify({version:state?.version,...body})})
  if(r.ok&&action==='rfq')return r.blob()
  if(!r.headers.get('content-type')?.includes('json'))throw Error('Service is starting. Please retry in a moment.')
  let j=await r.json()
@@ -235,7 +235,7 @@ async function login(role){
  finally{for(const button of $('choices').children)button.disabled=false}
  if(document.body)window.scrollTo(0,0)
  pending='';panel(false)}
-for(let [r,label] of Object.entries({Buyer:'Plan a purchase',Seller:'Publish PP lots',Quality:'Review evidence',Operations:'Track shipments',Admin:'Manage demo'}))btn($('choices'),r+'   /   '+label,()=>login(r))
+for(let [r,label] of Object.entries({Buyer:'Plan a purchase',Seller:'Publish PP lots',Quality:'Review evidence',Operations:'Track shipments',Admin:'Manage demo'}))btn($('choices'),r+'   /   '+label,()=>state?login(r):startWorkspace(r))
 $('cancelRole').onclick=()=>$('login').close()
 $('role').onclick=()=>{$('error').textContent=busy?'Finishing the previous action…':'';$('login').showModal()}
 $('login').oncancel=e=>{if(!state)e.preventDefault()}
@@ -328,10 +328,41 @@ function draw(key){
  map=window.supplyScene(root,state,plan(state),inspectLot,key)
 }
 setupDevice()
+async function startWorkspace(role){
+ const box=$('startup'),retry=$('startRetry'),bar=$('startBar')
+ const title=$('startTitle'),message=$('startMsg')
+ box.oncancel=e=>e.preventDefault()
+ retry.hidden=true
+ bar.hidden=false
+ title.textContent=role?'Opening '+role+' workspace':'Restoring your workspace'
+ message.textContent='Please wait while we connect. After a period of inactivity, the backend may take about a minute to start. This page will open automatically.'
+ if(!box.open)box.showModal()
+ const slow=setTimeout(()=>{
+  message.textContent='Still connecting. The backend may be starting up. Keep this tab open or explore the project overview in a new tab.'
+ },12000)
+ try{
+  if(role)await login(role)
+  else await change('read')
+  box.close()
+ }catch(e){
+  if(e.message?.includes('expired')){
+   box.close()
+   if(!$('login').open)$('login').showModal()
+   $('error').textContent='Demo expired. Choose a role again.'
+   return
+  }
+  title.textContent='Could not connect'
+  message.textContent=navigator.onLine===false?'You appear to be offline. Reconnect and try again.':'The backend may still be starting. Check your connection and try again in a moment.'
+  bar.hidden=true
+  retry.hidden=false
+  retry.onclick=()=>guard(()=>startWorkspace(role))
+  retry.focus()
+ }finally{clearTimeout(slow)}
+}
 const selectedRole=new URLSearchParams(window.location?.search).get('role')
 if(['Buyer','Seller','Quality','Operations','Admin'].includes(selectedRole)){
  window.history.replaceState(null,'','studio.html')
- guard(async()=>{try{await login(selectedRole)}catch(e){$('login').showModal();throw e}})
-}else if(token)guard(async()=>{try{await change('read')}catch{$('login').showModal()}})
+ guard(()=>startWorkspace(selectedRole))
+}else if(token)guard(()=>startWorkspace())
 else $('login').showModal()
 function rescueView(){let el=popup('Potential reuse · simulated buyers');state.rescue.forEach(v=>row(el,v.key+' → '+v.buyer,v.qty+' t · '+v.reason))}

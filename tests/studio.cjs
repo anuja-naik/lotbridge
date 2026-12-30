@@ -81,5 +81,27 @@ for(const role of ['Seller','Quality','Operations','Admin']){
  await els.stations.children[2].onclick()
  assert.equal(els.callout.children[0].textContent,"Test Before Commit")
 }
+// Exercise the startup dialog independently of backend response time.
+let delayed,finish,attempts=0
+Object.assign(ctx,{navigator:{onLine:true},setTimeout:fn=>{delayed=fn;return 1},clearTimeout:()=>{delayed=null}})
+els.startup={...item(),showModal(){this.open=true},close(){this.open=false}}
+els.startRetry={...item(),focus(){}}
+ctx.login=async role=>{
+ assert.equal(role,'Buyer')
+ if(++attempts===1)throw Error('network')
+ await new Promise(resolve=>finish=resolve)
+}
+await run("startWorkspace('Buyer')")
+assert.equal(els.startRetry.hidden,false)
+const retry=els.startRetry.onclick()
+assert.equal(els.startup.open,true)
+assert.equal(els.startRetry.hidden,true)
+delayed()
+assert.match(els.startMsg.textContent,/Still connecting/)
+finish()
+await retry
+assert.equal(els.startup.open,false)
+assert.equal(delayed,null)
+assert.equal(attempts,2)
 console.log('Studio controller checks passed')
 })()
