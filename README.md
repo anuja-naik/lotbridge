@@ -1,34 +1,21 @@
+[![LotBridge — One plant’s surplus. Another’s supply.](docs/lotbridge-landing.jpg)](https://lotbridge-alpha.vercel.app/)
+
 # LotBridge
 
-**Would a ₹2,000 lab test change a ₹1,36,000 purchase?**
+**[Open the live prototype](https://lotbridge-alpha.vercel.app/) · [Launch Buyer Studio](https://lotbridge-alpha.vercel.app/studio.html?role=Buyer) · [Watch the demo on YouTube · 12:25](https://youtu.be/F-nlU_Lib5g)**
 
-LotBridge helps industrial buyers combine surplus material from several suppliers, check quality evidence and decide whether another test is worth paying for. The prototype follows recycled polypropylene (PP) from listing to confirmed reuse.
+LotBridge helps industrial buyers decide **which lots to buy, what to test and when to switch suppliers**. It combines laboratory reports, delivered costs and supply constraints in a single purchase plan.
 
 **Build to Lead Challenge 2026–27 · Top 75 · Round 2**  
 Team WattIfWeWin · Harsh Takalkar and Anuja Naik · PICT Pune
 
-[**Watch the demo · 12:25**](https://youtu.be/F-nlU_Lib5g) · [**Launch Buyer Studio**](https://lotbridge-alpha.vercel.app/studio.html?role=Buyer) · [Project overview](https://lotbridge-alpha.vercel.app/overview.html) · [Homepage](https://lotbridge-alpha.vercel.app/) · [CI checks](https://github.com/anuja-naik/lotbridge/actions/workflows/check.yml)
+> **First visit?** The backend may take about a minute to start after inactivity. Leave the workspace open. It will load automatically once connected. You can explore the [project overview](https://lotbridge-alpha.vercel.app/overview.html) in the meantime.
 
-[![Watch the LotBridge walkthrough on YouTube](https://i.ytimg.com/vi/F-nlU_Lib5g/hqdefault.jpg)](https://youtu.be/F-nlU_Lib5g)
-
-[Decision example](#test-before-commit) · [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [API](#urls-and-api) · [Setup](#run-locally) · [Tests](#verification) · [Team](#team-and-contributions)
-
-## Watch the prototype
-
-| Jump to | What to look for |
-| --- | --- |
-| [00:00 · The purchase decision](https://youtu.be/F-nlU_Lib5g?t=0) | Compare buying now with paying for new evidence. |
-| [01:49 · Buyer dashboard](https://youtu.be/F-nlU_Lib5g?t=109) | Inspect requirements, marketplace offers and a rejected blend. |
-| [02:53 · 3D supply map](https://youtu.be/F-nlU_Lib5g?t=173) | Follow allocations to Chakan and inspect delivered cost. |
-| [03:38 · Ask LotBridge](https://youtu.be/F-nlU_Lib5g?t=218) | Compare suppliers, check invalid inputs and explore disruptions. |
-| [05:02 · Multilingual requests](https://youtu.be/F-nlU_Lib5g?t=302) | Marathi and Hindi text, then [English voice transcription](https://youtu.be/F-nlU_Lib5g?t=357) with a synthetic sample. |
-| [06:41 · Seller listing](https://youtu.be/F-nlU_Lib5g?t=401) | Attach a photo and report, then explore alternative buyers. |
-| [07:43 · Quality review](https://youtu.be/F-nlU_Lib5g?t=463) | Replace evidence after a retest without duplicating stock. |
-| [08:40 · Test Before Commit](https://youtu.be/F-nlU_Lib5g?t=520) | Simulate a pass, then check the effect of losing a supplier. |
-| [09:51 · Approvals and RFQs](https://youtu.be/F-nlU_Lib5g?t=591) | Review the plan, approve it by role and download mock requests for quotation. |
-| [10:43 · Operations](https://youtu.be/F-nlU_Lib5g?t=643) | Track each lot through reuse, inspect the event history and reset the demo. |
+[Try the demo](#try-it-in-two-minutes) · [Workflow](#end-to-end-workflow) · [AI pipeline](#how-ask-lotbridge-works) · [Architecture](#system-architecture) · [API](#urls-and-api) · [Setup](#run-locally) · [Tests](#verification) · [Team](#team-and-contributions)
 
 ## Test Before Commit
+
+**Would you pay ₹2,000 for a lab test that could save ₹17,000 on one order?**
 
 A processor in Chakan needs **10 tonnes of PP with at most 4% impurity**. The cheaper A + B combination looks acceptable at nominal values. Using the upper bounds from the reports gives **(6 × 2% + 4 × 8%) / 10 = 4.4%**. The buyer cannot rely on that combination yet.
 
@@ -52,6 +39,24 @@ The scenarios show the upside and downside without assuming a pass probability. 
 3. Choose **Compare outcomes → Switch to Quality → Simulate pass**. Review the proposed allocation before choosing **Apply change**.
 4. Switch back to Buyer in the same tab. Verify ₹1,19,000 including the fee. Ask **“What if lot A is unavailable?”** to explore a disruption.
 
+<details>
+<summary>Watch by chapter · 12-minute prototype walkthrough</summary>
+
+| Jump to | What to look for |
+| --- | --- |
+| [00:00 · The purchase decision](https://youtu.be/F-nlU_Lib5g?t=0) | Compare buying now with paying for new evidence. |
+| [01:49 · Buyer dashboard](https://youtu.be/F-nlU_Lib5g?t=109) | Inspect requirements, marketplace offers and a rejected blend. |
+| [02:53 · 3D supply map](https://youtu.be/F-nlU_Lib5g?t=173) | Follow allocations to Chakan and inspect delivered cost. |
+| [03:38 · Ask LotBridge](https://youtu.be/F-nlU_Lib5g?t=218) | Compare suppliers, check invalid inputs and explore disruptions. |
+| [05:02 · Multilingual requests](https://youtu.be/F-nlU_Lib5g?t=302) | Marathi and Hindi text, then [English voice transcription](https://youtu.be/F-nlU_Lib5g?t=357) with a synthetic sample. |
+| [06:41 · Seller listing](https://youtu.be/F-nlU_Lib5g?t=401) | Attach a photo and report, then explore alternative buyers. |
+| [07:43 · Quality review](https://youtu.be/F-nlU_Lib5g?t=463) | Replace evidence after a retest without duplicating stock. |
+| [08:40 · Test Before Commit](https://youtu.be/F-nlU_Lib5g?t=520) | Simulate a pass, then check the effect of losing a supplier. |
+| [09:51 · Approvals and RFQs](https://youtu.be/F-nlU_Lib5g?t=591) | Review the plan, approve it by role and download mock requests for quotation. |
+| [10:43 · Operations](https://youtu.be/F-nlU_Lib5g?t=643) | Track each lot through reuse, inspect the event history and reset the demo. |
+
+</details>
+
 ## End-to-end workflow
 
 **Demo role shortcuts** · [Buyer](https://lotbridge-alpha.vercel.app/studio.html?role=Buyer) · [Seller](https://lotbridge-alpha.vercel.app/studio.html?role=Seller) · [Quality](https://lotbridge-alpha.vercel.app/studio.html?role=Quality) · [Operations](https://lotbridge-alpha.vercel.app/studio.html?role=Operations) · [Admin](https://lotbridge-alpha.vercel.app/studio.html?role=Admin)
@@ -66,13 +71,37 @@ Use the role switcher in the same tab to continue an order. Fresh sessions can s
 | Operations | Record dispatch, receipt, acceptance and reuse separately. Only confirmed reuse counts as reuse. |
 | Admin | Inspect inventory and activity, manage the sandbox and reset the sample order. Reset clears changes in that sandbox. |
 
-### Assistant, voice and evidence
+## How Ask LotBridge works
+
+A buyer can type **“I need 10 tonnes of PP with at most 4% impurity”** or speak a request and review the transcript. A seller can attach a laboratory report. The assistant routes these inputs to different parts of the application.
+
+```mermaid
+flowchart TD
+    Voice["Voice recording"] --> Draft["Transcribe and review"]
+    Draft -->|Send| Request["Text request"]
+    Request --> Interpret["Extract intent and fields"]
+    Report["Report upload"] --> Parse["PDF text or OCR"]
+    Parse --> Review["Check fields against the original"]
+    Interpret --> Check{"Enough information?"}
+    Check -->|No| Ask["Ask for missing details"]
+    Ask --> Request
+    Check -->|Yes| API["Check role, revision and inputs"]
+    Review --> API
+    API -->|Allocation request| Solve["Screen lots and solve MILP"]
+    API -->|Lookup| Data["Read order records"]
+    Solve --> Result["Show plan, cost or blocking constraint"]
+    Data --> Result
+```
+
+**If a model is unavailable**, the server can try a secondary provider. When the server returns local mode, the browser can use an available on-device model or fall back to local rules. The rules cover a narrower set of commands. [Request routing](web/workflow.js) and [server validation](studio.py) are separate so a model response alone cannot authorize a purchase.
+
+### Input and review controls
 
 - **Ask LotBridge** interprets natural language using configured language models and local rules. The provider label identifies the active path. The solver computes quantities, costs and feasibility. Quality and commercial approvals remain human decisions.
 - **Voice** starts in Auto. English, Hindi, Marathi and mixed-language options are available. Stop to review the transcript before sending, or discard the recording. Browser support and provider availability vary. Use typed input if transcription fails.
 - **Report Reader** checks labeled fields on up to three PDF pages, with OCR for scans. Review missing fields manually. A SHA-256 fingerprint helps compare files but cannot certify a laboratory or prove the material's quality.
 
-### Classic workspace
+## Classic workspace
 
 The [classic simulation](https://lotbridge-alpha.vercel.app/workspace.html) and [guided case](https://lotbridge-alpha.vercel.app/workspace.html#case) use independent state. These additional tools are separate from the Studio video.
 
@@ -105,7 +134,9 @@ flowchart TD
 
 The frontend uses HTML, CSS and JavaScript on Vercel. Python 3.12 and FastAPI serve the decision engine. SciPy solves a mixed integer linear program with quantity, eligibility, quality and commercial constraints. ReportLab generates PDFs. See the [mathematical model](docs/MODEL.md) and [Studio implementation guide](docs/STUDIO.md).
 
-The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. Open **3D supply map** in Buyer or **Route overview** in Operations. Drag to rotate, focus on the plan or inspect a supplier. The terrain uses exaggerated elevation and approximate demo sites. Allocation arcs are not driving directions. Vercel builds a local snapshot from [Mapzen terrain](https://www.mapzen.com/blog/elevation/), [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). For local terrain, run `cd web && npm install --prefix /tmp/lb-atlas --ignore-scripts @mapbox/vector-tile@1.3.1 pbf@3.2.1 && NODE_PATH=/tmp/lb-atlas/node_modules node atlas.cjs` before serving. Without these assets only the location overlay is available. Run `node tests/network.cjs` to check the renderer.
+### 3D supply map
+
+The homepage can demonstrate the reference order without a server call. The workspace submits its inputs to FastAPI for calculation. Open **3D supply map** in Buyer or **Route overview** in Operations. Drag to rotate, focus on the plan or inspect a supplier. The terrain uses exaggerated elevation and approximate demo sites. Allocation arcs are not driving directions. Vercel builds a local snapshot from [Mapzen terrain](https://www.mapzen.com/blog/elevation/), [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). For local terrain, follow the optional build step below. Without these assets only the location overlay is available. Run `node tests/network.cjs` to check the renderer.
 
 ## URLs and API
 
@@ -179,6 +210,19 @@ docker run --rm -p 8000:8000 -v lotbridge-data:/data lotbridge
 SQLite uses `LOT_DB` or a local `lotbridge2.db`. Docker defaults to `/data/lotbridge.db`. Use one SQLite instance and a persistent volume for retention. A redeploy can clear temporary demo data.
 
 For PostgreSQL, set `LOTBRIDGE_POSTGRES_URL` privately to a TLS-enabled connection string. The service creates its workspace table. Existing SQLite records require separate migration.
+
+</details>
+
+<details>
+<summary>Optional local terrain build · Node.js and npm</summary>
+
+From the repository root, run this in a separate terminal and reload the map.
+
+```sh
+cd web
+npm install --prefix /tmp/lb-atlas --ignore-scripts @mapbox/vector-tile@1.3.1 pbf@3.2.1
+NODE_PATH=/tmp/lb-atlas/node_modules node atlas.cjs
+```
 
 </details>
 
@@ -264,7 +308,7 @@ The demo uses synthetic PP inventory, simulated tests and illustrative reuse mat
 | Harsh Takalkar | Team leader — frontend and backend development |
 | [Anuja Naik](https://github.com/anuja-naik) | ML and intelligent decision-engine development — mathematical optimization and evidence-driven analytics |
 
-The decision engine uses mathematical optimization and OCR rather than a trained ML model.
+The allocation engine uses mathematical optimization. The team integrates existing language models and OCR for input processing.
 
 ## Acknowledgements and license
 
