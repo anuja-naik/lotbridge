@@ -3,7 +3,7 @@ function installDictation(){
  const input=$('input'), mic=$('mic'), language=$('lang'), quick=$('voiceLang'), hint=$('voiceHint')
  const send=$('sendVoice'), cancel=$('cancelVoice')
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition
- let draft=null,engine=null,restart=0,review=false,rejected=null
+ let editedTranscript=false,draft=null,engine=null,restart=0,review=false,rejected=null
  const retry=()=>language.value==='mr-IN'?'मला नीट समजले नाही. कृपया पुन्हा बोला किंवा मजकूर दुरुस्त करा.':'I didn’t catch that. Please speak again or correct the text.'
  const tell=msg=>{hint.textContent=msg;hint.hidden=!msg}
  function sync(index){
@@ -113,9 +113,10 @@ function installDictation(){
          if(session!==draft)return
          const text=[session.original.trim(),result.text].filter(Boolean).join(' ')
          if(text.length>1200)return fail('Voice note too long. Please use a shorter request.')
-         if(!clearSpeech(result.text,0))return fail(retry())
+         if(!result.text.trim())return fail(retry())
          end()
          input.value=text
+         if(!clearSpeech(result.text,0)){rejected=text.trim();tell(retry());input.focus();return}
          input.lang=result.language.startsWith('mr')?'mr-IN':result.language.startsWith('hi')?'hi-IN':'en-IN'
          const names={mr:'मराठी',hi:'हिन्दी',en:'English','mr-en':'Marathi + English','hi-en':'Hinglish'}
          tell((names[result.language]||'Auto')+' · Check your words before pressing Send.')
@@ -152,7 +153,7 @@ function installDictation(){
    if(auto&&(!window.MediaRecorder||!window.OfflineAudioContext||!navigator.mediaDevices?.getUserMedia))return tell('Auto unavailable here. Select English, Hindi or Marathi and tap Speak.')
    if(!auto&&!SR)return tell('Voice input unavailable here. Use keyboard dictation or type your request.')
    window.speechSynthesis?.cancel()
-   rejected=null
+   editedTranscript=false;rejected=null
    draft={auto,original:input.value,count:0,weak:false,pastWeak:false,heard:''}
    review=true;update()
    if(auto){
@@ -184,7 +185,7 @@ function installDictation(){
    const value=input.value.trim()
    const unclear=draft&&(!draft.heard&&!draft.edited||draft.weak&&draft.heard===input.value)
    if(draft)end()
-   if(review&&(unclear||value===rejected||!clearSpeech(value,language.selectedIndex))){
+   if(review&&(unclear||value===rejected||(!input.value.trim()||!clearSpeech(value,language.selectedIndex)&&!editedTranscript))){
      rejected=value; tell(retry());input.focus();input.select()
      return
    }
@@ -192,7 +193,7 @@ function installDictation(){
    review=false;tell('');input.value=''
    guard(()=>command(value))
  }
- input.oninput=()=>{if(draft)draft.edited=true;else if(!input.value){review=false;tell('')}}
+ input.oninput=()=>{if(review&&!draft)editedTranscript=true;if(draft)draft.edited=true;else if(!input.value){review=false;tell('')}}
  input.onkeydown=e=>{
    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
      e.preventDefault()
@@ -225,7 +226,7 @@ function clearSpeech(raw,index){
 async function recognizeNote(blob,signal){
  const buffer=await blob.arrayBuffer()
  const decoder=new OfflineAudioContext(1,1,16000)
- const pcm=await decoder.decodeAudioData(buffer)
+ const pcm=await decoder.decodeAudioData(buffer).catch(()=>{throw {userMessage:'Could not decode the recording. Choose a speech language for browser dictation.'}})
  const samples=pcm.getChannelData(0)
  if(samples.length<3200)throw {userMessage:'I didn’t catch that. Please speak again.'}
  const parts=[]
@@ -234,7 +235,9 @@ async function recognizeNote(blob,signal){
    const signalTimeout=AbortSignal.timeout(35000)
    const response=await fetch('/api/voice-note',{method:'POST',headers:{'Content-Type':'audio/wav','X-Demo':token},
      signal:AbortSignal.any?AbortSignal.any([signal,signalTimeout]):signal,body:voiceWav(samples.subarray(i,i+size))})
-   const data=await response.json()
+   const data=await response.json().catch(()=>({detail:'Voice service returned HTTP '+response.status+'. Try again or select a language.'}))
+   if(response.status===401)throw {userMessage:'Demo expired. Reopen your role to start a new session.'}
+   if(response.ok&&!data.text)throw {userMessage:'No transcript received. Please try again.'}
    if(!response.ok)throw {userMessage:data.detail}
    parts.push(data)
  }

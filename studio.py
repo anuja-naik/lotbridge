@@ -138,7 +138,13 @@ sounds, ambiguous fragments or unsupported languages return clear=false and empt
             raise HTTPException(422,'I didn’t catch that. Please speak again.')
         return {'text':text,'language':lang}
     except HTTPException:raise
-    except Exception:raise HTTPException(503,'Auto transcription unavailable. Choose a language or type.')
+    except urllib.error.HTTPError as err:
+        print('Voice provider HTTP',err.code,flush=True)
+        message={429:'Voice quota reached. Select a language for browser dictation.',403:'Voice provider denied access. Select a language for browser dictation.',400:'Voice provider rejected the audio request.'}
+        raise HTTPException(503,message.get(err.code,'Voice provider unavailable.')+f' (HTTP {err.code})')
+    except Exception as err:
+        print('Voice provider failure',type(err).__name__,flush=True)
+        raise HTTPException(503,'Voice provider did not return a readable transcript. Choose a language or type.')
 
 
 def install(app,transition,pdf):
